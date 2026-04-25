@@ -1,0 +1,3394 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#8a2be2">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content=" سيستيم ادارة طلاب ">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="apple-touch-icon" href="./icon-192.png">
+    <title> سيسيم ادارة طلاب </title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        :root {
+            --bg: #0f0c29; --card: rgba(255,255,255,0.08); --text: #fff;
+            --primary: #8a2be2; --success: #00ff87; --danger: #ff5e62;
+            --info: #00d4ff; --warning: #ffb100; --gold: #ffd700; --whatsapp: #25d366;
+            --purple: #9b59b6;
+        }
+        body.light-mode { --bg: #f0f2f5; --card: rgba(255,255,255,0.92); --text: #1a1a1a; --primary: #6200ea; }
+        html, body { overscroll-behavior-y: none; }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body {
+            background: linear-gradient(135deg, #0f0c29 0%, #1f1a44 100%);
+            color: var(--text);
+            min-height: 100vh;
+            transition: 0.5s;
+            padding-bottom: 50px;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+            background-size: cover;
+            background-position: center center;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+        }
+        .overflow-x-auto { -webkit-overflow-scrolling: touch; }
+       
+        .nav { padding: 15px; background: rgba(0,0,0,0.3); backdrop-filter: blur(15px); display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.1); position: relative; top: 0; z-index: 1000; gap: 8px; flex-wrap: wrap; box-shadow: 0 8px 24px rgba(0,0,0,0.25); }
+        .container { width: 95%; max-width: 900px; margin: auto; padding-top: 20px; }
+        .glass-box { background: var(--card); backdrop-filter: blur(12px); padding: 20px; border-radius: 20px; margin-bottom: 20px; border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 10px 28px rgba(0,0,0,0.28); }
+        .stats-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 20px; }
+        .stat-card { background: var(--card); padding: 15px; border-radius: 15px; text-align: center; border: 1px solid rgba(255,255,255,0.1); cursor: pointer; box-shadow: 0 6px 18px rgba(0,0,0,0.2); }
+        
+        input, select { width: 100%; padding: 12px; margin: 8px 0; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); background: rgba(0,0,0,0.2); color: var(--text); outline: none; appearance: none; transition: 0.3s; }
+        input:focus, select:focus { border-color: var(--primary); background: rgba(0,0,0,0.4); box-shadow: 0 0 0 3px rgba(138,43,226,0.15); }
+        select option { background: #1a1a1a; color: #fff; }
+        body.light-mode select option { background: #fff; color: #000; }
+        
+        .btn { border: none; padding: 10px; border-radius: 12px; color: white; cursor: pointer; font-weight: 600; transition: 0.3s; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; gap: 5px; }
+        .btn:hover { transform: translateY(-1px); filter: brightness(1.06); }
+        .btn:active { transform: scale(0.98); }
+        .btn-primary { background: var(--primary); width: 100%; height: 50px; font-size: 16px; margin-top: 10px; box-shadow: 0 4px 15px rgba(138, 43, 226, 0.3); }
+       
+        .table-wrapper { overflow-x: auto; border-radius: 15px; margin-bottom: 15px; }
+        table { width: 100%; border-collapse: collapse; background: transparent; min-width: 600px; }
+        th, td { padding: 15px; border-bottom: 1px solid rgba(255,255,255,0.05); text-align: center; }
+        th { color: var(--gold); font-weight: 700; }
+        .phone-link { color: var(--info); text-decoration: none; font-size: 11px; display: block; margin-top: 4px; }
+        .small-date { font-size: 10px; opacity: 0.8; display: block; }
+        
+        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(5px); z-index: 2000; justify-content: center; align-items: center; padding: 15px; overscroll-behavior: contain; }
+        .modal-content { background: #161625; padding: 25px; border-radius: 25px; width: 100%; max-width: 450px; border: 1px solid rgba(255,255,255,0.1); max-height: 90vh; overflow-y: auto; text-align: right; position: relative; box-shadow: 0 16px 36px rgba(0,0,0,0.45); -webkit-overflow-scrolling: touch; }
+        body.modal-open { overflow: hidden; }
+        .log-item { padding: 12px; border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 13px; background: rgba(255,255,255,0.05); margin-bottom: 8px; border-radius: 12px; border-right: 4px solid var(--primary); }
+        .banner { display:none; align-items:center; justify-content:space-between; gap:10px; background: rgba(0,255,135,0.1); border: 1px solid var(--success); border-radius: 12px; padding:10px; margin-bottom:10px; box-shadow: 0 8px 20px rgba(0,255,135,0.15); }
+        .danger-glow { box-shadow: 0 0 0 2px rgba(255,94,98,0.65) inset; }
+        .pill { font-size: 11px; padding: 4px 8px; border-radius: 999px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18); }
+        .kpi-grid { display:grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap:10px; margin-bottom:12px; }
+        .kpi-card { background: var(--card); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 10px; text-align: center; box-shadow: 0 8px 18px rgba(0,0,0,0.2); }
+        .student-card-name { font-size: 14px; font-weight: 700; }
+        .quick-actions { display:grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap:10px; margin-bottom:12px; }
+        .hub-actions { display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap:12px; margin-bottom:18px; }
+        .hub-btn { min-height: 78px; font-size: 16px; border-radius: 16px; box-shadow: 0 10px 24px rgba(0,0,0,.25); }
+        .mini-list { max-height: 280px; overflow:auto; border:1px solid rgba(128,128,128,0.2); border-radius: 12px; padding:8px; }
+        .groups-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 15px; }
+        .group-card {
+            height: 110px;
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: 0.35s;
+            border: 1px solid rgba(255,255,255,0.1);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.25);
+        }
+        .group-card:hover { transform: translateY(-4px); box-shadow: 0 12px 24px rgba(0,0,0,0.35); }
+        .pay-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin: 15px 0; }
+        .hw-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+        .action-btns { display: flex; gap: 5px; justify-content: center; flex-wrap: wrap; }
+        .danger-zone { border:1px dashed rgba(255,94,98,.6); border-radius:14px; padding:10px; background: rgba(255,94,98,.08); margin-top:10px; }
+        .table-wrapper table { min-width: 100%; }
+        th, td { white-space: normal; word-break: break-word; }
+        .mobile-row { display: none; }
+        .mobile-student-card { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; padding: 10px; }
+        .mobile-actions { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 6px; margin-top: 10px; }
+        .all-students-modal .all-student-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+        .all-students-modal .all-student-actions .btn { width: 100%; min-height: 42px; font-size: 13px; }
+        @media (max-width: 740px) {
+            .all-students-modal input,
+            .all-students-modal select { width: 100%; box-sizing: border-box; }
+            .stats-grid, .kpi-grid, .quick-actions { grid-template-columns: 1fr; }
+            .nav h2 { font-size: 17px; }
+            .pay-grid { grid-template-columns: 1fr; }
+            /* الشريط الرئيسي (8 أزرار): صف 3 + صف 3 + صف 2 في المنتصف — للموبايل فقط */
+            .hub-actions {
+                display: flex;
+                flex-wrap: wrap;
+                justify-content: center;
+                align-content: flex-start;
+                gap: 10px;
+                margin-bottom: 18px;
+            }
+            .hub-actions .hub-btn {
+                flex: 0 0 calc((100% - 20px) / 3);
+                max-width: calc((100% - 20px) / 3);
+                width: calc((100% - 20px) / 3);
+                box-sizing: border-box;
+                min-height: 70px;
+                font-size: 13px;
+            }
+            .quick-actions { grid-template-columns: 1fr; }
+            .group-card { min-height: 130px; }
+            .table-wrapper { overflow-x: scroll; }
+            .modal-content { width: 95%; max-width: 95%; padding: 18px; }
+            .btn { font-size: 14px; padding: 10px; }
+            .glass-box { padding: 15px; }
+            .container { width: 97%; padding-top: 12px; }
+            #groupFilterBox { grid-template-columns: 1fr !important; }
+            table { min-width: 100%; }
+            .table-wrapper thead { display: none; }
+            .table-wrapper .desktop-row { display: none; }
+            .table-wrapper .mobile-row { display: table-row; }
+            .table-wrapper td { padding: 8px; }
+            .mobile-actions .btn { min-height: 40px; font-size: 13px; }
+            #sessionBanner { flex-direction: column; align-items: stretch; }
+            #sessionBanner > div:last-child { display: grid !important; grid-template-columns: 1fr 1fr; }
+        }
+       
+        .honor-section { background: linear-gradient(45deg, rgba(138,43,226,0.12), rgba(0,212,255,0.12)); border: 2px solid var(--gold); box-shadow: 0 10px 30px rgba(255,215,0,0.1); }
+        .honor-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+        .honor-card { background: linear-gradient(145deg, rgba(255,215,0,0.08), rgba(255,255,255,0.05)); padding: 12px; border-radius: 15px; text-align: center; border: 1px solid rgba(255,215,0,0.24); cursor: pointer; }
+        .tab-btn { flex: 1; padding: 8px; border-radius: 8px; background: rgba(255,255,255,0.1); border: 1px solid var(--primary); color: #fff; cursor: pointer; }
+        .tab-btn.active { background: var(--primary); }
+
+        .hw-btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+        .hw-btn { height: 45px; font-size: 14px; }
+        
+        .wa-btn-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 15px; }
+        /* شاشة الدخول الاحترافية */
+#loginOverlay {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: radial-gradient(circle at top right, rgba(138,43,226,0.25), transparent 20%),
+                radial-gradient(circle at bottom left, rgba(0,212,255,0.18), transparent 18%),
+                linear-gradient(135deg, #12111f 0%, #0b0a14 100%);
+    display: flex; justify-content: center; align-items: center;
+    z-index: 9999; transition: 0.5s;
+}
+
+.login-card {
+    background: rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(18px);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    padding: 34px 30px 26px;
+    border-radius: 28px;
+    width: min(95%, 380px);
+    text-align: center;
+    box-shadow: 0 28px 70px rgba(0,0,0,0.45);
+    position: relative;
+    overflow: hidden;
+    animation: floatCard 4.5s ease-in-out infinite;
+}
+.login-card::before {
+    content: "";
+    position: absolute;
+    inset: -40% -20% auto -20%;
+    height: 220px;
+    background: radial-gradient(circle, rgba(138,43,226,.25), transparent 55%);
+    pointer-events: none;
+}
+
+.login-badge {
+    display: inline-block;
+    margin-bottom: 10px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgba(255,255,255,.11);
+    font-size: 11px;
+    letter-spacing: .8px;
+}
+@keyframes floatCard {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+}
+.login-card h2 { color: #fff; margin-bottom: 6px; font-weight: 800; letter-spacing: .5px; }
+.login-sub { opacity:.85; font-size:14px; margin-bottom: 22px; color: #d8d8ff; }
+
+.login-card input {
+    width: 100%; padding: 12px; margin-bottom: 18px;
+    border-radius: 12px; border: none;
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff; outline: none;
+}
+
+.login-card button {
+    width: 100%; padding: 14px; border-radius: 14px;
+    border: none; background: linear-gradient(135deg, #8a2be2, #4e73df);
+    color: white; font-weight: 700; cursor: pointer; transition: 0.3s;
+}
+
+.login-card button:hover { background: linear-gradient(135deg, #6d23d5, #3456c9); }
+@keyframes caretBlink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+
+.login-footer {
+    margin-top: 18px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.67);
+}
+.watermark {
+    position: fixed;
+    bottom: 10px;
+    right: 10px;
+    opacity: 0.5; /* درجة الشفافية */
+    z-index: 9999;
+    pointer-events: none; /* عشان متغطيش على الزراير */
+    font-family: Arial, sans-serif;
+    color: #ccc;
+}
+        
+    </style>
+</head>
+<body id="bodyTag">
+    <!-- <div class="watermark">Developed by Mosaab</div> -->
+    <div id="loginOverlay">
+    <div class="login-card">
+        <!-- <div class="login-badge">SMART DASHBOARD</div> -->
+        <h2>تسجيل الدخول</h2>
+        <div class="login-sub">أدخل بياناتك للوصول إلى لوحة التحكم</div>
+        <input type="text" id="adminUser" placeholder="اسم المدرس">
+        <input type="password" id="adminPass" placeholder="كلمة المرور">
+        <button onclick="handleLogin()">دخول</button>
+        <p id="loginError" style="color: #ff5e5e; display: none; margin-top: 15px;">البيانات غير صحيحة!</p>
+        <div class="login-footer"> نظام ELSHARKSY لإدارة الطلاب</div>
+    </div>
+</div>
+    <div id="welcomeOverlay" aria-live="polite" style="display:none;position:fixed;inset:0;z-index:10002;align-items:center;justify-content:center;background:radial-gradient(circle at 20% 20%,rgba(138,43,226,.35),transparent 45%),radial-gradient(circle at 80% 80%,rgba(0,212,255,.22),transparent 42%),linear-gradient(145deg,#0a0912 0%,#12102a 55%,#06060c 100%);backdrop-filter:blur(12px);flex-direction:column;padding:24px;text-align:center;">
+        <div style="max-width:520px;width:92%;padding:36px 28px;border-radius:28px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);box-shadow:0 28px 80px rgba(0,0,0,.55);position:relative;overflow:hidden;">
+            <div style="position:absolute;inset:-40% -30% auto -30%;height:220px;background:radial-gradient(circle,rgba(138,43,226,.28),transparent 55%);pointer-events:none;"></div>
+            <div id="welcomeTypedText" style="position:relative;font-size:clamp(22px,5vw,32px);font-weight:800;color:#fff;line-height:1.55;min-height:3.2em;text-shadow:0 6px 28px rgba(0,0,0,.45);letter-spacing:.3px;"></div>
+            <div id="welcomeCaret" style="position:relative;display:inline-block;width:10px;height:1.1em;background:linear-gradient(180deg,#fff,#b197fc);border-radius:2px;margin-inline-start:4px;animation:caretBlink 1s step-end infinite;vertical-align:-2px;"></div>
+            <p style="position:relative;margin-top:18px;font-size:13px;opacity:.72;color:#dbe4ff;">نتمنى لك يومًا دراسيًا مُشرقًا ✨</p>
+        </div>
+    </div>
+    <div class="nav">
+        <div>
+            <h2 style="font-size:18px; letter-spacing:1px;"> السيد الشركسي </h2>
+            <span id="groupLabel" style="color:var(--gold); font-size:12px; display:block">الرئيسية والمالية 🏛️</span>
+        </div>
+        <div style="display:flex; gap:8px;">
+            <button onclick="goHome()" class="btn" style="background:#3a3a3a;">الرئيسية</button>
+            <button onclick="handleLogout()" class="btn" style="background:var(--danger); width:45px;" title="تسجيل خروج">
+    <i class="fas fa-sign-out-alt"></i> 🚪
+</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="banner" id="sessionBanner">
+            <div>
+                <b>📢 حصة شغالة الآن</b>
+                <div style="font-size:12px; opacity:0.85" id="sessionBannerText"></div>
+            </div>
+            <div style="display:flex; gap:8px;">
+                <button class="btn" style="background:var(--primary)" onclick="openScanner()">📸 السكانر لهذه المجموعة</button>
+                <button class="btn" style="background:var(--danger)" onclick="endActiveSession()">إنهاء الحصة</button>
+            </div>
+        </div>
+        <div class="kpi-grid">
+            <div class="kpi-card" style="cursor:pointer" onclick="openFinancialDashboard()"><div id="kpiTodayCollected">0</div><small>محصل اليوم</small></div>
+            <div class="kpi-card" style="cursor:pointer" onclick="showDebtorsModal()"><div id="kpiDebts">0</div><small>إجمالي الديون</small></div>
+            <div class="kpi-card"><div id="kpiGroups">0</div><small>عدد المجموعات</small></div>
+        </div>
+        <div class="hub-actions">
+            <button class="btn hub-btn" style="background:#2b8a3e" onclick="openStartSessionModal()">▶️ بدء حصة</button>
+            <button class="btn hub-btn" style="background:#0b7285" onclick="openGroupManager()">👥 المجموعات</button>
+            <button class="btn hub-btn" style="background:#495057" onclick="openFinancialDashboard()">💰 لوحة المالية</button>
+            <button class="btn hub-btn" style="background:#8f5b2e" onclick="openExpenseManager()">💸 المصروفات</button>
+            <button class="btn hub-btn" style="background:#6741d9" onclick="openGroupNotebook()">📒 دفتر المجموعة</button>
+            <button class="btn hub-btn" style="background:#f08c00" onclick="openGlobalHonorBoard()">🏆 لوحة الشرف</button>
+            <button class="btn hub-btn" style="background:#2f9e44" onclick="openReadonlyRecords()">📁 عرض السجلات</button>
+            <button class="btn hub-btn" style="background:#5f3dc4" onclick="openAllStudentsHub()">🌍 كل الطلاب</button>
+        </div>
+        <div class="stats-grid" style="display:none;">
+            <div class="stat-card"> <h3 id="statTotal">0</h3> <p>إجمالي الطلاب</p> </div>
+            <div class="stat-card" onclick="showPaidList()"> <h3 id="statPaid" style="color:var(--success)">0</h3> <p>الدافعين 💰</p> </div>
+        </div>
+
+        <div class="glass-box" id="groupFormBox" style="display:none;">
+            <input type="text" id="name" autocomplete="off" placeholder="اسم الطالب بالكامل">
+            <div id="extraFieldsBox" style="display:none;">
+                <input type="text" id="center" placeholder="السنتر">
+                <select id="year">
+                    <option value="الصف الأول الثانوي">أولى ثانوي</option>
+                    <option value="الصف الثاني الثانوي">تانية ثانوي</option>
+                    <option value="الصف الثالث الثانوي">تالتة ثانوي</option>
+                </select>
+                <select id="groupSelect"></select>
+            </div>
+            <input type="text" id="address" placeholder="العنوان">
+            <div style="display:flex; gap:5px;">
+                <input type="tel" id="sPhone" placeholder="رقم الموبايل">
+                <input type="tel" id="pPhone" placeholder="رقم ولي الأمر">
+            </div>
+            <button class="btn btn-primary" id="mainBtn" onclick="addStudent()"> إضافة الطالب</button>
+        </div>
+        
+        <div id="groupFilterBox" style="display:none; grid-template-columns: repeat(3, minmax(0,1fr)); gap:10px; margin-bottom:8px;">
+            <input type="text" id="sN" oninput="draw()" placeholder="🔍 الاسم...">
+            <input type="text" id="sSP" oninput="draw()" placeholder="📱 موبايل الطالب">
+            <input type="text" id="sPP" oninput="draw()" placeholder="👨‍👩‍👦 موبايل ولي الأمر">
+        </div>
+        <div id="groupTableSearchMeta" style="display:none; margin-bottom:8px; font-size:12px; opacity:0.9;"></div>
+        <div id="groupAdminHint" style="display:none; margin-bottom:12px; font-size:12px; opacity:.85;">قسم الإدارة: تعديل - حذف - حضور يدوي - QR - واتساب - نقل مجموعة</div>
+
+        <div class="table-wrapper" id="groupTableBox" style="display:none;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>بيانات الطالب</th>
+                        <th>حالة الدفع</th>
+                        <th>التواريخ</th>
+                        <th>إدارة</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody"></tbody>
+            </table>
+        </div>
+        <button class="btn btn-primary" id="loadMoreBtn" style="display:none; margin-bottom:20px;" onclick="loadMoreRows()">تحميل المزيد</button>
+
+        <div class="glass-box" id="groupDeleteBox" style="display:none;">
+            <h4 style="margin-bottom:8px;">إدارة المجموعة الحالية</h4>
+            <div class="danger-zone">
+                <small id="groupDeleteInfo" style="display:block; margin-bottom:8px; opacity:.9"></small>
+                <button class="btn" style="background:#f59f00; width:100%; margin-bottom:8px;" onclick="openEditSelectedGroupModal()">✏️ تعديل المجموعة الحالية</button>
+                <button class="btn" style="background:var(--danger); width:100%" onclick="deleteSelectedGroup()">🗑️ حذف المجموعة الحالية</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="genericModal" class="modal"><div class="modal-content" id="modalBody"></div></div>
+    <div id="scannerModal" class="modal"><div class="modal-content">
+        <div id="scannerCountBox" class="log-item" style="text-align:center; margin-bottom:10px; border-right:4px solid var(--success); font-size:15px;">
+            ✅ المسجلين في الحصة: <b id="scannerCountValue">0</b> / <b id="scannerTotalValue">0</b>
+        </div>
+        <div id="reader"></div>
+        <button class="btn btn-primary" style="background:var(--danger); margin-top:15px" onclick="closeScanner()">إغلاق</button>
+    </div></div>
+    <footer style="text-align: center; padding: 20px; color: #888; font-size: 14px;">
+    تطوير وبرمجة: <b>الشركسي - Mosaab Elsharksy</b> © 2026
+</footer>
+
+    <script>
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(err => console.log('SW registration failed', err));
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.getRegistration().then(reg => reg && reg.update()).catch(() => {});
+            });
+        }
+
+        /** ========== تسجيل الدخول — غيّر من هنا فقط ==========
+         * الاسم: غيّر قيمة MOS3AB_AUTH_USERNAME.
+         * كلمة المرور: لا تكتبها نصًا هنا. احسب SHA-256 (64 حرف hex) لكلمة سرك وضعها في MOS3AB_AUTH_PASS_SHA256_HEX.
+         * الهاش الحالي يطابق كلمة المرور: MOS3AB_Secure_Default_2026! — غيّرها فورًا في بيئة الإنتاج.
+         */
+        const MOS3AB_AUTH_USERNAME = 'elsayed';
+        const MOS3AB_AUTH_PASS_SHA256_HEX = '84144a3a2a093be911b5e7aca07877ab54f0a127b006f020f533fd01b87040a5';
+
+        const MOS3AB_LOGIN_LOCK_KEY = 'mos3AB_login_lock_until';
+        const MOS3AB_LOGIN_FAILS_KEY = 'mos3AB_login_fail_count';
+        const MOS3AB_LOGIN_MAX_FAILS = 12;
+        const MOS3AB_LOGIN_LOCK_MS = 5 * 60 * 1000;
+
+        let trustedTimeOffsetMs = Number(localStorage.getItem('trusted_time_offset_ms') || '0');
+        let clockTrustState = localStorage.getItem('clock_trust_state') || 'device';
+        function getNowMs() {
+    return Date.now() + trustedTimeOffsetMs;
+}
+function getNowDateObj() {
+    return new Date(getNowMs());
+}
+        function getTodayDate() {
+    const d = getNowDateObj();
+    // النتيجة هتكون دايماً "2026-4-2" مثلاً (أرقام إنجليزية ثابتة)
+    return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+}
+        /** يوم الحصة للتقارير: بعد منتصف الليل لحد الفجر نعتبر لسه نفس يوم الحصة السابق */
+        function getLessonDateForReports() {
+            const d = getNowDateObj();
+            if (d.getHours() < 6) {
+                const x = new Date(getNowMs());
+                x.setDate(x.getDate() - 1);
+                return `${x.getFullYear()}-${x.getMonth() + 1}-${x.getDate()}`;
+            }
+            return getTodayDate();
+        }
+        function getStudentAcademicYear(s) {
+            if (!s) return '';
+            const raw = String(s.year || '').trim();
+            if (raw && raw !== 'غير محدد') return raw;
+            const g = groups.find(x => x.id === s.groupId);
+            return (g && g.studyYear) ? g.studyYear : '';
+        }
+        function studentMatchesYearFilter(s, yearVal) {
+            if (!yearVal) return true;
+            return getStudentAcademicYear(s) === yearVal;
+        }
+        // 1. إعدادات الفايربيز (الكونفيج بتاعك)
+// const firebaseConfig = {
+//     apiKey: "AIzaSyCqSLhx1LNn26NFxuwQBsgunMQqB7SdxbA",
+//     authDomain: "elsharksy-student.firebaseapp.com",
+//     projectId: "elsharksy-student",
+//     storageBucket: "elsharksy-student.firebasestorage.app",
+//     messagingSenderId: "191922327007",
+//     appId: "1:191922327007:web:217910e28d5870810e086a",
+//     measurementId: "G-QEFEF1KJXD"
+// };
+// firebase.initializeApp(firebaseConfig);
+ /* لتغيير مشروع Firebase بالكامل: عدّل كائن firebaseConfig فقط (الأسطر التالية حتى إغلاق القوس).
+    باقي الكود يستخدم المتغير db والمراجع studentsRef/groupsRef/... المشتقة منه — لا حاجة لتعديل أكثر من مكان. */
+ const firebaseConfig = {
+      apiKey: "AIzaSyDVaJ-9Vq2ZXloVO3PdwnzrlFxSSVJ_lo8",
+
+  authDomain: "test-a14a8.firebaseapp.com",
+
+  projectId: "test-a14a8",
+
+  storageBucket: "test-a14a8.firebasestorage.app",
+
+  messagingSenderId: "1041235846589",
+
+  appId: "1:1041235846589:web:0aa30467afcbe2277b9ed4",
+
+  measurementId: "G-6JN4WSGP7F" 
+    };
+    firebase.initializeApp(firebaseConfig);
+try {
+    firebase.firestore().settings({ experimentalForceLongPolling: true });
+} catch (e) {}
+// ضيف الكود ده هنا
+// firebase.firestore().enablePersistence()
+//   .catch((err) => {
+//       if (err.code == 'failed-precondition') {
+//           console.log("الأوفلاين يشتغل في تاب واحدة بس");
+//       } else if (err.code == 'unimplemented') {
+//           console.log("المتصفح لا يدعم الأوفلاين");
+//       }
+//   });
+const db = firebase.firestore();
+/** أول تحميل من السيرفر (مش كاش المتصفح) — يمنع اختلاف لاب/موبايل/سفاري */
+function firestoreRemoteGetOpts() {
+    return navigator.onLine ? { source: 'server' } : undefined;
+}
+function sortStudentsByName(arr) {
+    return (arr || []).slice().sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'ar', { sensitivity: 'base' }));
+}
+function sortGroupsByName(arr) {
+    return (arr || []).slice().sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'ar', { sensitivity: 'base' }));
+}
+function sortExpensesByTsDesc(arr) {
+    return (arr || []).slice().sort((a, b) => {
+        const ta = a.ts != null ? Number(a.ts) : 0;
+        const tb = b.ts != null ? Number(b.ts) : 0;
+        return tb - ta;
+    });
+}
+let firestoreRealtimeUnsubs = [];
+function teardownRealtimeUpdates() {
+    firestoreRealtimeUnsubs.forEach(fn => {
+        try { fn(); } catch (e) {}
+    });
+    firestoreRealtimeUnsubs = [];
+}
+const studentsRef = db.collection('students');
+const groupsRef = db.collection('groups');
+const expensesRef = db.collection('expenses');
+const appStateRef = db.collection('app_state').doc('active_session');
+const timeProbeRef = db.collection('app_state').doc('server_time_probe');
+
+const IDB_NAME = 'MOS3AB_DB';
+const IDB_VERSION = 1;
+const IDB_STUDENTS = 'students';
+const IDB_GROUPS = 'groups';
+const IDB_QUEUE = 'queue';
+
+function openIDB() {
+    return new Promise((resolve, reject) => {
+        const request = indexedDB.open(IDB_NAME, IDB_VERSION);
+        request.onupgradeneeded = () => {
+            const db = request.result;
+            if (!db.objectStoreNames.contains(IDB_STUDENTS)) db.createObjectStore(IDB_STUDENTS, { keyPath: 'id' });
+            if (!db.objectStoreNames.contains(IDB_GROUPS)) db.createObjectStore(IDB_GROUPS, { keyPath: 'id' });
+            if (!db.objectStoreNames.contains(IDB_QUEUE)) db.createObjectStore(IDB_QUEUE, { autoIncrement: true });
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+    });
+}
+
+function idbTransaction(storeName, mode, callback) {
+    return openIDB().then(db => new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, mode);
+        const store = tx.objectStore(storeName);
+        callback(store, resolve, reject);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+    }));
+}
+
+async function saveItemToIDB(storeName, item) {
+    try {
+        await idbTransaction(storeName, 'readwrite', (store, resolve, reject) => {
+            const request = store.put(item);
+            request.onsuccess = () => resolve();
+            request.onerror = () => reject(request.error);
+        });
+    } catch (e) {
+        console.log('IDB save error', e);
+    }
+}
+
+async function deleteItemFromIDB(storeName, key) {
+    try {
+        await idbTransaction(storeName, 'readwrite', (store, resolve, reject) => {
+            const request = store.delete(key);
+            request.onsuccess = () => resolve();
+            request.onerror = () => reject(request.error);
+        });
+    } catch (e) {
+        console.log('IDB delete error', e);
+    }
+}
+
+async function loadAllFromIDB(storeName) {
+    try {
+        return await openIDB().then(db => new Promise((resolve, reject) => {
+            const tx = db.transaction(storeName, 'readonly');
+            const store = tx.objectStore(storeName);
+            const request = store.getAll();
+            request.onsuccess = () => resolve(request.result || []);
+            request.onerror = () => reject(request.error);
+        }));
+    } catch (e) {
+        console.log('IDB load error', e);
+        return [];
+    }
+}
+
+async function clearIDBStore(storeName) {
+    try {
+        await idbTransaction(storeName, 'readwrite', (store, resolve, reject) => {
+            const request = store.clear();
+            request.onsuccess = () => resolve();
+            request.onerror = () => reject(request.error);
+        });
+    } catch (e) {
+        console.log('IDB clear error', e);
+    }
+}
+
+async function saveStudentsToIDB(studentsList) {
+    await clearIDBStore(IDB_STUDENTS);
+    for (const student of studentsList) {
+        await saveItemToIDB(IDB_STUDENTS, student);
+    }
+}
+
+async function saveGroupsToIDB(groupsList) {
+    await clearIDBStore(IDB_GROUPS);
+    for (const group of groupsList) {
+        await saveItemToIDB(IDB_GROUPS, group);
+    }
+}
+
+async function loadStudentsFromIDB() {
+    const saved = await loadAllFromIDB(IDB_STUDENTS);
+    return Array.isArray(saved) ? saved : [];
+}
+
+async function loadGroupsFromIDB() {
+    const saved = await loadAllFromIDB(IDB_GROUPS);
+    return Array.isArray(saved) ? saved : [];
+}
+
+async function saveQueueToIDB(queue) {
+    await clearIDBStore(IDB_QUEUE);
+    for (const op of queue) {
+        await saveItemToIDB(IDB_QUEUE, op);
+    }
+}
+
+async function loadQueueFromIDB() {
+    return await loadAllFromIDB(IDB_QUEUE);
+}
+
+async function loadStudentsFromFirestore() {
+    try {
+        const snapshot = await studentsRef.get(firestoreRemoteGetOpts());
+        if (!snapshot.empty) {
+            students = sortStudentsByName(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+        } else {
+            students = JSON.parse(localStorage.getItem('pro_v_ultimate') || '[]');
+        }
+    } catch (e) {
+        console.log('loadStudentsFromFirestore', e);
+        students = JSON.parse(localStorage.getItem('pro_v_ultimate') || '[]');
+    }
+    ensureDataShape();
+    localStorage.setItem('pro_v_ultimate', JSON.stringify(students));
+    await saveStudentsToIDB(students);
+}
+
+async function loadGroupsFromFirestore() {
+    try {
+        const snapshot = await groupsRef.get(firestoreRemoteGetOpts());
+        if (!snapshot.empty) {
+            groups = sortGroupsByName(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+            persistGroups();
+            await saveGroupsToIDB(groups);
+        } else {
+            groups = loadGroupsFromStorage();
+            groups.forEach(g => {
+                if (g.id) groupsRef.doc(g.id).set(g, { merge: true }).catch(() => {});
+            });
+        }
+    } catch (e) {
+        console.log('loadGroupsFromFirestore', e);
+        groups = loadGroupsFromStorage();
+    }
+    renderGroupSelect();
+}
+
+async function loadExpensesFromFirestore() {
+    try {
+        const snapshot = await expensesRef.get(firestoreRemoteGetOpts());
+        if (!snapshot.empty) {
+            expenses = sortExpensesByTsDesc(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+            localStorage.setItem('center_expenses_v1', JSON.stringify(expenses));
+        } else {
+            expenses = JSON.parse(localStorage.getItem('center_expenses_v1') || '[]');
+        }
+    } catch (e) {
+        console.log('loadExpensesFromFirestore', e);
+        expenses = JSON.parse(localStorage.getItem('center_expenses_v1') || '[]');
+    }
+}
+
+async function loadActiveSessionFromFirestore() {
+    try {
+        const doc = await appStateRef.get(firestoreRemoteGetOpts());
+        if (doc.exists && doc.data()?.id) {
+            activeSession = doc.data();
+            ensureActiveSessionShape();
+            localStorage.setItem('active_session', JSON.stringify(activeSession));
+            return;
+        }
+    } catch (e) {
+        console.log('Failed to load active session from Firestore', e);
+    }
+    activeSession = JSON.parse(localStorage.getItem('active_session') || 'null');
+    ensureActiveSessionShape();
+}
+
+function ensureActiveSessionShape() {
+    if (!activeSession || !activeSession.id) return;
+    if (!Array.isArray(activeSession.presentStudentIds)) activeSession.presentStudentIds = [];
+    if (!activeSession.presenceMethods || typeof activeSession.presenceMethods !== 'object') activeSession.presenceMethods = {};
+}
+
+async function syncTrustedClock() {
+    if (!navigator.onLine) return;
+    try {
+        await timeProbeRef.set({ probeAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+        const probeDoc = await timeProbeRef.get({ source: 'server' });
+        const serverTs = probeDoc.data()?.probeAt;
+        if (!serverTs || typeof serverTs.toMillis !== 'function') return;
+        trustedTimeOffsetMs = serverTs.toMillis() - Date.now();
+        clockTrustState = 'server';
+        localStorage.setItem('trusted_time_offset_ms', String(trustedTimeOffsetMs));
+        localStorage.setItem('clock_trust_state', clockTrustState);
+    } catch (e) {
+        console.log('Clock sync failed, fallback to device time');
+    }
+}
+
+function initRealtimeUpdates() {
+    teardownRealtimeUpdates();
+    firestoreRealtimeUnsubs.push(groupsRef.onSnapshot(snapshot => {
+        const incomingG = sortGroupsByName(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+        if (!navigator.onLine && incomingG.length === 0 && groups.length > 0) return;
+        groups = incomingG;
+        ensureDataShape();
+        persistGroups();
+        renderGroupSelect();
+        if (selectedGroupId && !groups.some(g => g.id === selectedGroupId)) {
+            selectedGroupId = '';
+            goHome();
+        }
+        draw();
+        updateKPIs();
+    }, err => console.log('Firestore groups listener error', err)));
+
+    firestoreRealtimeUnsubs.push(studentsRef.onSnapshot(snapshot => {
+        const incomingS = sortStudentsByName(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+        if (!navigator.onLine && incomingS.length === 0 && students.length > 0) return;
+        students = incomingS;
+        ensureDataShape();
+        localStorage.setItem('pro_v_ultimate', JSON.stringify(students));
+        saveStudentsToIDB(students);
+        draw();
+        updateKPIs();
+    }, err => console.log('Firestore students listener error', err)));
+
+    firestoreRealtimeUnsubs.push(expensesRef.onSnapshot(snapshot => {
+        const incomingE = sortExpensesByTsDesc(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+        if (!navigator.onLine && incomingE.length === 0 && expenses.length > 0) return;
+        expenses = incomingE;
+        localStorage.setItem('center_expenses_v1', JSON.stringify(expenses));
+        updateKPIs();
+    }, err => console.log('Firestore expenses listener error', err)));
+
+    firestoreRealtimeUnsubs.push(appStateRef.onSnapshot(doc => {
+        const remoteSession = doc.exists ? doc.data() : null;
+        if (!remoteSession || !remoteSession.id) {
+            if (!navigator.onLine) {
+                try {
+                    const cur = JSON.parse(localStorage.getItem('active_session') || 'null');
+                    if (cur && cur.id) {
+                        activeSession = cur;
+                        ensureActiveSessionShape();
+                        refreshSessionBanner();
+                        return;
+                    }
+                } catch (_) {}
+            }
+            activeSession = null;
+            localStorage.removeItem('active_session');
+        } else {
+            activeSession = remoteSession;
+            ensureActiveSessionShape();
+            localStorage.setItem('active_session', JSON.stringify(activeSession));
+        }
+        refreshSessionBanner();
+    }, err => console.log('Firestore active_session listener error', err)));
+}
+
+// 2. دالة تسجيل الدخول
+async function handleLogin() {
+    const errEl = document.getElementById('loginError');
+    const lockUntil = Number(sessionStorage.getItem(MOS3AB_LOGIN_LOCK_KEY) || 0);
+    if (lockUntil > Date.now()) {
+        const mins = Math.ceil((lockUntil - Date.now()) / 60000);
+        errEl.textContent = `محاولات كثيرة جداً. حاول مرة أخرى بعد حوالي ${mins} دقيقة.`;
+        errEl.style.display = 'block';
+        return;
+    }
+    const user = document.getElementById('adminUser').value;
+    const pass = document.getElementById('adminPass').value;
+
+    const ok = await validateCredentials(user, pass);
+    if (ok) {
+        sessionStorage.removeItem(MOS3AB_LOGIN_FAILS_KEY);
+        sessionStorage.removeItem(MOS3AB_LOGIN_LOCK_KEY);
+        localStorage.setItem('sessionActive', 'true');
+        localStorage.setItem('session_token', String(getNowMs()));
+        localStorage.setItem('session_expiry', String(getNowMs() + (12 * 60 * 60 * 1000)));
+        document.getElementById('loginOverlay').style.display = 'none';
+        await showTeacherWelcomeSequence();
+        await launchApp();
+    } else {
+        let fails = Number(sessionStorage.getItem(MOS3AB_LOGIN_FAILS_KEY) || 0) + 1;
+        sessionStorage.setItem(MOS3AB_LOGIN_FAILS_KEY, String(fails));
+        if (fails >= MOS3AB_LOGIN_MAX_FAILS) {
+            sessionStorage.setItem(MOS3AB_LOGIN_LOCK_KEY, String(Date.now() + MOS3AB_LOGIN_LOCK_MS));
+            sessionStorage.removeItem(MOS3AB_LOGIN_FAILS_KEY);
+            errEl.textContent = 'تم الإغلاق المؤقت لبضع دقائق بسبب محاولات خاطئة متكررة.';
+        } else {
+            errEl.textContent = 'البيانات غير صحيحة!';
+        }
+        errEl.style.display = 'block';
+    }
+}
+
+async function showTeacherWelcomeSequence() {
+    const overlay = document.getElementById('welcomeOverlay');
+    const textEl = document.getElementById('welcomeTypedText');
+    const caret = document.getElementById('welcomeCaret');
+    if (!overlay || !textEl) return;
+    const fullText = `أهلاً بيك يا أستاذ ${TEACHER_DISPLAY_NAME} `;
+    overlay.style.display = 'flex';
+    textEl.textContent = '';
+    if (caret) caret.style.visibility = 'visible';
+    const totalMs = 3800;
+    const per = Math.max(42, Math.floor(totalMs / Math.max(1, fullText.length)));
+    for (let i = 0; i <= fullText.length; i++) {
+        textEl.textContent = fullText.slice(0, i);
+        await new Promise(r => setTimeout(r, per));
+    }
+    await new Promise(r => setTimeout(r, 520));
+    overlay.style.display = 'none';
+    if (caret) caret.style.visibility = 'hidden';
+}
+
+async function bootstrapFromCache() {
+    students = await loadStudentsFromIDB();
+    if (!students || !students.length) {
+        students = JSON.parse(localStorage.getItem('pro_v_ultimate') || '[]');
+    }
+    groups = await loadGroupsFromIDB();
+    if (!groups || !groups.length) {
+        groups = loadGroupsFromStorage();
+    }
+    expenses = JSON.parse(localStorage.getItem('center_expenses_v1') || '[]');
+    activeSession = JSON.parse(localStorage.getItem('active_session') || 'null');
+    ensureActiveSessionShape();
+    ensureDataShape();
+    ensureGroupsShape();
+    renderGroupSelect();
+    dataLoaded = true;
+    draw();
+    refreshSessionBanner();
+}
+
+// 3. دالة فتح التطبيق وسحب الداتا
+async function launchApp() {
+    const loginOv = document.getElementById('loginOverlay');
+    if (loginOv) loginOv.style.display = 'none';
+    await bootstrapFromCache();
+    try {
+        await Promise.race([
+            Promise.all([loadGroupsFromFirestore(), loadStudentsFromFirestore(), loadExpensesFromFirestore(), loadActiveSessionFromFirestore(), syncTrustedClock()]),
+            new Promise((_, reject) => setTimeout(() => reject(new Error('remote-timeout')), 15000))
+        ]);
+        initRealtimeUpdates();
+        realtimeListenersStarted = true;
+        ensureDataShape();
+        renderGroupSelect();
+        draw();
+        restoreLastView();
+        refreshSessionBanner();
+        flushSyncQueue();
+    } catch (e) { 
+        console.log("خطأ/بطء في جلب البيانات من السيرفر، هكمل من الكاش المحلي حالياً");
+        if (!realtimeListenersStarted) {
+            try {
+                initRealtimeUpdates();
+                realtimeListenersStarted = true;
+            } catch (_) {}
+        }
+        draw();
+        restoreLastView();
+        refreshSessionBanner();
+        flushSyncQueue();
+    }
+    dataLoaded = true;
+}
+
+async function tryStartRealtimeAfterReconnect() {
+    if (!dataLoaded || realtimeListenersStarted || !navigator.onLine || realtimeReconnectInFlight) return;
+    realtimeReconnectInFlight = true;
+    try {
+        await Promise.all([loadGroupsFromFirestore(), loadStudentsFromFirestore(), loadExpensesFromFirestore(), loadActiveSessionFromFirestore(), syncTrustedClock()]);
+        initRealtimeUpdates();
+        realtimeListenersStarted = true;
+        renderGroupSelect();
+        draw();
+        updateKPIs();
+        refreshSessionBanner();
+        flushSyncQueue();
+    } catch (e) {
+        console.log('لم يكتمل تحديث البيانات بعد عودة النت (سيبقى العمل محليًا حتى يصل الاتصال)', e);
+    } finally {
+        realtimeReconnectInFlight = false;
+    }
+}
+
+function restoreLastView() {
+    const directGroupId = localStorage.getItem('current_group_id') || '';
+    const view = localStorage.getItem('last_view') || 'home';
+    const gid = localStorage.getItem('last_group_id') || '';
+    if (directGroupId && groups.some(g => g.id === directGroupId)) {
+        enterGroup(directGroupId);
+        return;
+    }
+    if (activeSession?.groupId && groups.some(g => g.id === activeSession.groupId)) {
+        enterGroup(activeSession.groupId);
+        return;
+    }
+    if (view === 'group' && gid && groups.some(g => g.id === gid)) {
+        enterGroup(gid);
+    } else {
+        goHome();
+    }
+}
+
+// 4. التأكد من الجلسة عند الريفرش
+window.addEventListener('DOMContentLoaded', () => {
+    if(localStorage.getItem('sessionActive') === 'true' && isSessionValid()) {
+        launchApp();
+    } else {
+        localStorage.removeItem('sessionActive');
+        localStorage.removeItem('session_token');
+        localStorage.removeItem('session_expiry');
+    }
+    ensureDefaultGroups();
+    if (!localStorage.getItem(GLOBAL_TEACHER_PHONE_KEY)) {
+        localStorage.setItem(GLOBAL_TEACHER_PHONE_KEY, DEFAULT_TEACHER_PHONE);
+    }
+    ensureGroupsShape();
+    renderGroupSelect();
+    refreshSessionBanner();
+    window.addEventListener('online', flushSyncQueue);
+    window.addEventListener('online', syncTrustedClock);
+    window.addEventListener('online', tryStartRealtimeAfterReconnect);
+    const observeModal = (id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        new MutationObserver(syncModalLockState).observe(el, { attributes: true, attributeFilter: ['style', 'class'] });
+    };
+    observeModal('genericModal');
+    observeModal('scannerModal');
+    syncModalLockState();
+});
+        let students = [];
+        let editIdx = -1;
+        let html5QrCode;
+        let groups = loadGroupsFromStorage();
+        let expenses = JSON.parse(localStorage.getItem('center_expenses_v1') || '[]');
+        let activeSession = JSON.parse(localStorage.getItem('active_session') || 'null');
+        let selectedGroupId = '';
+        let renderLimit = 120;
+        let dataLoaded = false;
+        let isSavingStudent = false;
+        let scannerRunning = false;
+        let lastScanText = '';
+        let lastScanAt = 0;
+        let scanCooldownUntil = 0;
+        let realtimeListenersStarted = false;
+        let realtimeReconnectInFlight = false;
+        let allStudentsHubPage = 1;
+        const ALL_STUDENTS_PAGE_SIZE = 50;
+        const groupThemes = ['#8a2be2', '#0b7285', '#2b8a3e', '#e67700', '#c2255c', '#364fc7'];
+        const DEFAULT_TEACHER_PHONE = "+201205009564";
+        /** اسم الأستاذ يظهر في شاشة الترحيب بعد تسجيل الدخول — غيّره لاسمك */
+        const TEACHER_DISPLAY_NAME = ' السيد الشركسي';
+        let offlineQueue = JSON.parse(localStorage.getItem('offline_queue_v1') || '[]');
+
+        const GLOBAL_TEACHER_PHONE_KEY = 'mos3ab_global_teacher_phone_v1';
+
+function getGlobalTeacherPhone() {
+    const v = (localStorage.getItem(GLOBAL_TEACHER_PHONE_KEY) || '').trim();
+    return v || DEFAULT_TEACHER_PHONE;
+}
+
+function normalizeTeacherPhone(raw) {
+    const v = String(raw || '').trim();
+    if (!v) return '';
+    return v;
+}
+
+function ensureGroupsShape() {
+    const global = getGlobalTeacherPhone();
+    const legacyDummies = new Set([
+        '201000000000',
+        '+201000000000',
+        '2010000000000',
+        '+2010000000000',
+        '01000000000'
+    ]);
+    groups = (groups || []).map(g => {
+        const cur = normalizeTeacherPhone(g?.teacherPhone);
+        const fixed = (!cur || legacyDummies.has(cur)) ? global : cur;
+        return { ...g, teacherPhone: fixed };
+    });
+}
+
+function loadGroupsFromStorage() {
+    try {
+        const cur = JSON.parse(localStorage.getItem('sms_groups') || 'null');
+        if (Array.isArray(cur) && cur.length > 0) {
+            groups = cur;
+            ensureGroupsShape();
+            return groups;
+        }
+    } catch (_) {}
+    try {
+        const old = JSON.parse(localStorage.getItem('mos3ab_groups_v2') || 'null');
+        if (Array.isArray(old) && old.length > 0) {
+            localStorage.setItem('sms_groups', JSON.stringify(old));
+            groups = old;
+            ensureGroupsShape();
+            return groups;
+        }
+    } catch (_) {}
+    return [];
+}
+
+function persistGroups() {
+    ensureGroupsShape();
+    localStorage.setItem('sms_groups', JSON.stringify(groups));
+    localStorage.setItem('mos3ab_groups_v2', JSON.stringify(groups));
+    saveGroupsToIDB(groups);
+}
+
+function syncSingleGroup(groupObj) {
+    if (!groupObj || !groupObj.id) return Promise.resolve();
+    if (navigator.onLine) {
+        return groupsRef.doc(groupObj.id).set(groupObj, { merge: true })
+            .catch(() => { enqueueSync({ type: 'upsertGroup', id: groupObj.id, payload: groupObj, ts: getNowMs() }); });
+    }
+    enqueueSync({ type: 'upsertGroup', id: groupObj.id, payload: groupObj, ts: getNowMs() });
+    return Promise.resolve();
+}
+
+function syncModalLockState() {
+    const genericModal = document.getElementById('genericModal');
+    const scannerModal = document.getElementById('scannerModal');
+    const isVisible = (el) => !!(el && getComputedStyle(el).display !== 'none');
+    const shouldLock = isVisible(genericModal) || isVisible(scannerModal);
+    if (shouldLock) {
+        if (!document.body.classList.contains('modal-open')) {
+            document.body.classList.add('modal-open');
+        }
+    } else if (document.body.classList.contains('modal-open')) {
+        document.body.classList.remove('modal-open');
+    }
+}
+
+function save(studentObj) {
+    localStorage.setItem('pro_v_ultimate', JSON.stringify(students));
+    saveItemToIDB(IDB_STUDENTS, studentObj);
+    if(!studentObj || !studentObj.id) return;
+    if (navigator.onLine) {
+        studentsRef.doc(studentObj.id).set(studentObj, { merge: true })
+            .catch(() => enqueueSync({ type: 'upsert', id: studentObj.id, payload: studentObj, ts: getNowMs() }));
+    } else {
+        enqueueSync({ type: 'upsert', id: studentObj.id, payload: studentObj, ts: getNowMs() });
+    }
+}
+
+function syncActiveSessionToFirebase() {
+    if (!navigator.onLine) {
+        enqueueSync({ type: activeSession ? 'activeSessionSet' : 'activeSessionClear', payload: activeSession || null, ts: getNowMs(), id: 'active_session' });
+        return;
+    }
+    if (!activeSession) {
+        appStateRef.delete().catch(() => enqueueSync({ type: 'activeSessionClear', payload: null, ts: getNowMs(), id: 'active_session' }));
+        return;
+    }
+    appStateRef.set(activeSession, { merge: false }).catch(() => enqueueSync({ type: 'activeSessionSet', payload: activeSession, ts: getNowMs(), id: 'active_session' }));
+}
+
+function persistOfflineQueue() {
+    localStorage.setItem('offline_queue_v1', JSON.stringify(offlineQueue));
+}
+
+/** يمنع إن طابور المزامنة يبعت upsert قديم بعد delete فيعيد الطالب/المجموعة من الموت */
+function purgeOfflineQueueForStudentId(id) {
+    if (!id) return;
+    offlineQueue = offlineQueue.filter(op => !((op.type === 'upsert' || op.type === 'delete') && op.id === id));
+    persistOfflineQueue();
+}
+function purgeOfflineQueueForGroupId(id) {
+    if (!id) return;
+    offlineQueue = offlineQueue.filter(op => !((op.type === 'upsertGroup' || op.type === 'deleteGroup') && op.id === id));
+    persistOfflineQueue();
+}
+function purgeOfflineQueueForExpenseId(id) {
+    if (!id) return;
+    offlineQueue = offlineQueue.filter(op => !((op.type === 'upsertExpense' || op.type === 'deleteExpense') && op.id === id));
+    persistOfflineQueue();
+}
+
+/** لكل كيان آخر عملية فقط (حسب الترتيب في الطابور) — يقلل تعارض upsert/delete */
+function dedupeOfflineQueueLatestOnly() {
+    const keyOf = (op) => {
+        if (op.type === 'upsert' || op.type === 'delete') return `s:${op.id}`;
+        if (op.type === 'upsertGroup' || op.type === 'deleteGroup') return `g:${op.id}`;
+        if (op.type === 'upsertExpense' || op.type === 'deleteExpense') return `e:${op.id}`;
+        if (op.type === 'activeSessionSet' || op.type === 'activeSessionClear') return 'session';
+        return null;
+    };
+    const lastIdx = new Map();
+    offlineQueue.forEach((op, i) => {
+        const k = keyOf(op);
+        if (k) lastIdx.set(k, i);
+    });
+    offlineQueue = offlineQueue.filter((op, i) => {
+        const k = keyOf(op);
+        if (!k) return true;
+        return lastIdx.get(k) === i;
+    });
+    persistOfflineQueue();
+}
+
+function enqueueSync(op) {
+    offlineQueue.push(op);
+    dedupeOfflineQueueLatestOnly();
+    flushSyncQueue();
+}
+
+async function flushSyncQueue() {
+    if (!navigator.onLine) return;
+    dedupeOfflineQueueLatestOnly();
+    if (!offlineQueue.length) return;
+    const copy = [...offlineQueue];
+    for (const op of copy) {
+        try {
+            if (op.type === 'upsert') await db.collection('students').doc(op.id).set(op.payload, { merge: true });
+            if (op.type === 'delete') await db.collection('students').doc(op.id).delete();
+            if (op.type === 'deleteGroup') await db.collection('groups').doc(op.id).delete();
+            if (op.type === 'upsertGroup') await db.collection('groups').doc(op.id).set(op.payload, { merge: true });
+            if (op.type === 'upsertExpense') await expensesRef.doc(op.id).set(op.payload, { merge: true });
+            if (op.type === 'deleteExpense') await expensesRef.doc(op.id).delete();
+            if (op.type === 'activeSessionSet') await appStateRef.set(op.payload || null, { merge: false });
+            if (op.type === 'activeSessionClear') await appStateRef.delete();
+            offlineQueue = offlineQueue.filter(x => !(x.ts === op.ts && x.id === op.id && x.type === op.type));
+        } catch (e) {
+            break;
+        }
+    }
+    localStorage.setItem('offline_queue_v1', JSON.stringify(offlineQueue));
+}
+        function toggleDarkMode() {
+            const isLight = document.getElementById('bodyTag').classList.toggle('light-mode');
+            localStorage.setItem('theme_mode', isLight ? 'light' : 'dark');
+            const themeBtn = document.getElementById('themeBtn');
+            if (themeBtn) themeBtn.innerText = isLight ? '☀️' : '🌙';
+            if (selectedGroupId) applyGroupBackground(selectedGroupId);
+            else applyHomeBackground();
+        }
+
+        (function loadTheme() {
+            const savedTheme = localStorage.getItem('theme_mode');
+            if (savedTheme === 'light') {
+                document.getElementById('bodyTag').classList.add('light-mode');
+                const themeBtn = document.getElementById('themeBtn');
+                if (themeBtn) themeBtn.innerText = '☀️';
+            }
+        })();
+
+function addStudent() {
+    if (isSavingStudent) return;
+    isSavingStudent = true;
+    const mainBtn = document.getElementById('mainBtn');
+    if (mainBtn) {
+        mainBtn.disabled = true;
+        mainBtn.style.opacity = '0.7';
+        mainBtn.innerText = "⏳ جاري الحفظ...";
+    }
+    try {
+    let n = (document.getElementById('name').value || '').trim();
+    const gActive = selectedGroupId ? groups.find(x => x.id === selectedGroupId) : null;
+    const y = (gActive && gActive.studyYear) ? gActive.studyYear : (document.getElementById('year').value || 'الصف الأول الثانوي');
+    if(!n) {
+        alert("الاسم مطلوب!");
+        return;
+    }
+
+    let studentToSave; // متغير هنشيل فيه الطالب اللي هيتبعت للفايربيز
+
+    if(editIdx === -1) {
+        // حالة: طالب جديد
+        let newS = {
+            id: "ST-"+getNowMs(), 
+            name: n, 
+            center: selectedGroupId ? (groups.find(g => g.id === selectedGroupId)?.center || '') : document.getElementById('center').value, 
+            year: y,
+            groupId: selectedGroupId || document.getElementById('groupSelect').value || "",
+            groupName: getGroupNameById(selectedGroupId || document.getElementById('groupSelect').value || ""),
+            address: document.getElementById('address').value || "",
+            sPhone: document.getElementById('sPhone').value, 
+            pPhone: document.getElementById('pPhone').value,
+            payment: false, 
+            payDate: null, 
+            payTimestamp: null, 
+            regDate: getTodayDate(),
+            paymentType: '',
+            monthlyFee: 0,
+            sessionFee: 0,
+            paymentLogs: [],
+            attendance: [],
+            attendanceLog: [],
+            exams: [], 
+            homeworks: []
+        };
+        students.push(newS);
+        studentToSave = newS; // هنبعت الجديد
+    } else {
+        // حالة: تعديل طالب موجود
+        let s = students[editIdx];
+        s.name = n; 
+        s.center = selectedGroupId ? (groups.find(g => g.id === selectedGroupId)?.center || '') : document.getElementById('center').value; 
+        s.year = y;
+        s.groupId = selectedGroupId || document.getElementById('groupSelect').value || "";
+        s.groupName = getGroupNameById(s.groupId);
+        s.address = document.getElementById('address').value || "";
+        s.sPhone = document.getElementById('sPhone').value; 
+        s.pPhone = document.getElementById('pPhone').value;
+        
+        studentToSave = s; // هنبعت اللي اتعدل
+        
+        // نرجع الزرار لأصله ونصفر الـ index بعد ما حددنا الطالب
+        editIdx = -1; 
+        document.getElementById('mainBtn').innerText = "✨ إضافة الطالب";
+    }
+
+    // الحفظ النهائي (دلوقتي بقى مضمون 100%)
+    save(studentToSave); 
+    draw(); 
+    clearInputs();
+    document.getElementById('mainBtn').innerText = "✨ إضافة الطالب";
+    editIdx = -1;
+    } finally {
+        isSavingStudent = false;
+        if (mainBtn) {
+            mainBtn.disabled = false;
+            mainBtn.style.opacity = '1';
+            if (editIdx === -1) mainBtn.innerText = "✨ إضافة الطالب";
+        }
+    }
+}
+
+    function draw() {
+    if (selectedGroupId) document.getElementById('groupSelect').value = selectedGroupId;
+    // 1. شرط الأمان: لو لسه الداتا متحملتش من السيرفر، متعملش أي حاجة ولا تحسب نقط
+    if (!dataLoaded) {
+        document.getElementById('tbody').innerHTML = '<tr><td colspan="4" style="text-align:center; padding:20px;">جاري تحميل بيانات الطلاب... 🔄</td></tr>';
+        updateKPIs();
+        return;
+    }
+    if (!students || students.length === 0) {
+        document.getElementById('tbody').innerHTML = '<tr><td colspan="4" style="text-align:center; padding:20px;">لا يوجد طلاب مسجلين بعد.</td></tr>';
+        updateKPIs();
+        return;
+    }
+
+    let nT = document.getElementById('sN').value.toLowerCase();
+    let sPT = (document.getElementById('sSP').value || '').toLowerCase();
+    let pPT = (document.getElementById('sPP').value || '').toLowerCase();
+    const isMobileView = window.innerWidth <= 740;
+    let html = '';
+    let filteredCount = 0;
+
+    students.forEach((s, i) => {
+        normalizePaymentStatus(s);
+        const isMatch =
+            (s.name || '').toLowerCase().includes(nT) &&
+            ((s.sPhone || '').toLowerCase().includes(sPT)) &&
+            ((s.pPhone || '').toLowerCase().includes(pPT)) &&
+            (!selectedGroupId || s.groupId === selectedGroupId);
+
+        if(isMatch) {
+            filteredCount++;
+            if (filteredCount > renderLimit) return;
+            const missedCount = getMissedSessionsCount(s);
+            const isDanger = missedCount >= 2;
+            const groupTheme = getGroupThemeById(s.groupId);
+            const dispYear = getStudentAcademicYear(s) || '---';
+            const inLiveSession = activeSession && activeSession.groupId && selectedGroupId === activeSession.groupId && s.groupId === activeSession.groupId;
+            const sessionMark = inLiveSession
+                ? (activeSession.presentStudentIds.includes(s.id)
+                    ? '<span title="تم تسجيل الحضور في الحصة" style="font-size:1.15em">✅</span> '
+                    : '<span title="لم يُسجَّل في الحصة بعد" style="font-size:1.15em;filter:drop-shadow(0 0 8px rgba(255,214,102,.95))">💡</span> ')
+                : '';
+            if (isMobileView) {
+                html += `<tr class="mobile-row">
+                <td colspan="4">
+                    <div class="mobile-student-card ${isDanger ? 'danger-glow' : ''}" style="border-right:4px solid ${groupTheme}">
+                        <b>${sessionMark}${s.name}</b><br>
+                        <small style="opacity:.9">🎓 ${dispYear} | 📍 ${s.center}</small><br>
+                        <span class="pill">👥 ${s.groupName || 'بدون مجموعة'}</span>
+                        <span class="pill">🏠 ${s.address || '---'}</span><br>
+                        <a class="phone-link" href="tel:${s.sPhone}">📱 الطالب: ${s.sPhone}</a>
+                        <a class="phone-link" href="tel:${s.pPhone}" style="color:var(--warning)">👨‍👩‍👦 ولي الأمر: ${s.pPhone}</a>
+                        <div class="small-date">📅 تسجيل: ${s.regDate}</div>
+                        <div class="small-date" style="color:var(--success)">💳 دفع: ${s.payDate || '---'}</div>
+                        <div class="small-date" style="color:var(--danger)">⚠️ غياب: ${missedCount}</div>
+                        <div class="mobile-actions">
+                            <button class="btn" style="background:${s.payment?'var(--success)':'#444'}" onclick="openPaymentModal(${i})">${s.payment?'✅ دافع':'💰 ادفع'}</button>
+                            <button class="btn" style="background:var(--whatsapp)" onclick="showWhatsAppOptions(${i})">📱</button>
+                            <button class="btn" style="background:#5f3dc4" title="تغيير المجموعة" onclick="changeStudentGroup(${i})">🔁</button>
+                            <button class="btn" style="background:#2c3e50" title="حضور يدوي" onclick="markAttendanceManually(${i})">✔️</button>
+                            <button class="btn" style="background:var(--primary)" onclick="showAcademic(${i})">📝</button>
+                            <button class="btn" style="background:var(--info)" onclick="prepareQR(${i})">QR</button>
+                            <button class="btn" style="background:#f39c12" onclick="editStd(${i})">✎</button>
+                            <button class="btn" style="background:var(--danger)" onclick="del(${i})">🗑️</button>
+                        </div>
+                    </div>
+                </td>
+            </tr>`;
+            } else {
+            html += `<tr class="desktop-row">
+                <td style="text-align:right; border-right:4px solid ${groupTheme}" class="${isDanger ? 'danger-glow' : ''}">
+                    <b>${sessionMark}${s.name}</b><br>
+                    <span style="font-size:10px; color:var(--primary)">🎓 ${dispYear} | 📍 ${s.center}</span><br>
+                    <span class="pill">👥 ${s.groupName || 'بدون مجموعة'}</span>
+                    <span class="pill">🏠 ${s.address || '---'}</span>
+                    <a class="phone-link" href="tel:${s.sPhone}">📱 الطالب: ${s.sPhone}</a>
+                    <a class="phone-link" href="tel:${s.pPhone}" style="color:var(--warning)">👨‍👩‍👦 ولي الأمر: ${s.pPhone}</a>
+                </td>
+                <td><button class="btn" style="background:${s.payment?'var(--success)':'#444'}" onclick="openPaymentModal(${i})">${s.payment?'✅ دافع':'💰 ادفع'}</button></td>
+                <td>
+                    <span class="small-date">📅 تسجيل: ${s.regDate}</span>
+                    <span class="small-date" style="color:var(--success)">💳 دفع: ${s.payDate || '---'}</span>
+                    <span class="small-date" style="color:var(--danger)">⚠️ غياب: ${missedCount}</span>
+                </td>
+                <td>
+                    <div style="display:flex; gap:4px; justify-content:center;">
+                        <button class="btn" style="background:var(--whatsapp)" onclick="showWhatsAppOptions(${i})">📱</button>
+                        <button class="btn" style="background:#5f3dc4" title="تغيير المجموعة" onclick="changeStudentGroup(${i})">🔁</button>
+                        <button class="btn" style="background:#2c3e50" title="حضور يدوي" onclick="markAttendanceManually(${i})">✔️</button>   
+                        <button class="btn" style="background:var(--primary)" onclick="showAcademic(${i})">📝</button>
+                        <button class="btn" style="background:var(--info)" onclick="prepareQR(${i})">QR</button>
+                        <button class="btn" style="background:#f39c12" onclick="editStd(${i})">✎</button>
+                        <button class="btn" style="background:var(--danger)" onclick="del(${i})">🗑️</button>
+                    </div>
+                </td>
+            </tr>`;
+            }
+        }
+    });
+    
+    document.getElementById('tbody').innerHTML = html;
+    document.getElementById('statTotal').innerText = students.length;
+    document.getElementById('statPaid').innerText = students.filter(x=>x.payment).length;
+    
+    const metaEl = document.getElementById('groupTableSearchMeta');
+    if (metaEl) {
+        if (selectedGroupId && (nT || sPT || pPT)) {
+            metaEl.style.display = 'block';
+            metaEl.style.color = filteredCount === 0 ? 'var(--danger)' : '';
+            metaEl.textContent = filteredCount === 0
+                ? 'لا توجد نتائج مطابقة للبحث الحالي.'
+                : `عرض ${filteredCount} طالب مطابق للبحث.`;
+        } else {
+            metaEl.style.display = 'none';
+            metaEl.textContent = '';
+        }
+    }
+
+    document.getElementById('loadMoreBtn').style.display = filteredCount > renderLimit ? 'inline-flex' : 'none';
+    updateKPIs();
+}
+
+function normalizeNumber(v, fallback = 0) {
+    if (typeof v === 'number' && Number.isFinite(v)) return v;
+    const raw = String(v ?? '').trim();
+    if (!raw) return fallback;
+    const arDigits = '٠١٢٣٤٥٦٧٨٩';
+    const en = raw.replace(/[٠-٩]/g, d => String(arDigits.indexOf(d))).replace(',', '.');
+    const n = Number(en);
+    return Number.isFinite(n) ? n : fallback;
+}
+
+ function calculatePoints(s) {
+    if (!s) return { total: 0, attP: 0, hwP: 0, exAvg: 0 };
+    
+    // تأكد إن المصفوفات موجودة عشان ميعطيش Error
+    let attendance = s.attendance || [];
+    let homeworks = s.homeworks || [];
+    let exams = s.exams || [];
+
+    let attP = attendance.length * 10;
+    let hwP = homeworks.reduce((acc, h) => {
+        if(h.rank === 'ممتاز') return acc + 20;
+        if(h.rank === 'جيد جداً') return acc + 15;
+        if(h.rank === 'جيد') return acc + 10;
+        return acc + 5;
+    }, 0);
+
+    let exAvg = exams.length > 0 ?
+        (exams.reduce((acc, e) => {
+            const score = normalizeNumber(e.score, 0);
+            const total = normalizeNumber(e.total, 0);
+            if (total <= 0) return acc;
+            return acc + (score / total);
+        }, 0) / exams.length) * 100 : 0;
+
+    return { 
+        total: (attP + hwP + exAvg).toFixed(1), 
+        attP, 
+        hwP, 
+        exAvg: exAvg.toFixed(1) 
+    };
+}
+
+function openGlobalHonorBoard() {
+    const groupOptions = groups.map(g => `<option value="${g.id}">${g.name}</option>`).join('');
+    document.getElementById('modalBody').innerHTML = `
+      <h3>لوحة الشرف العامة</h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <select id="globalHonorYear" oninput="renderGlobalHonorBoard()" onchange="renderGlobalHonorBoard()">
+          <option value="">كل السنوات</option>
+          <option value="الصف الأول الثانوي">أولى ثانوي</option>
+          <option value="الصف الثاني الثانوي">تانية ثانوي</option>
+          <option value="الصف الثالث الثانوي">تالتة ثانوي</option>
+        </select>
+        <select id="globalHonorGroup" oninput="renderGlobalHonorBoard()" onchange="renderGlobalHonorBoard()">
+          <option value="">كل المجموعات</option>
+          ${groupOptions}
+        </select>
+      </div>
+      <div id="globalHonorList" class="mini-list" style="margin-top:10px;"></div>
+      <button class="btn btn-primary" style="background:var(--whatsapp)" onclick="sendHonorTop3WA()">إرسال أول 3 للمدرس</button>
+      <button class="btn btn-primary" style="background:#555" onclick="closeModal()">إغلاق</button>
+    `;
+    renderGlobalHonorBoard();
+    document.getElementById('genericModal').style.display = 'flex';
+}
+
+function renderGlobalHonorBoard() {
+    const year = document.getElementById('globalHonorYear').value;
+    const gid = document.getElementById('globalHonorGroup').value;
+    const ranked = students
+      .map((s, idx) => ({ ...s, idx, pts: Number(calculatePoints(s).total) }))
+      .filter(s => studentMatchesYearFilter(s, year) && (!gid || s.groupId === gid))
+      .sort((a, b) => b.pts - a.pts)
+      .slice(0, 300);
+    const html = ranked.map((s, i) => `
+      <div class="log-item" style="display:flex;justify-content:space-between;align-items:center;border-right:4px solid ${i===0?'#ffd700':i===1?'#c0c0c0':i===2?'#cd7f32':'var(--primary)'}">
+        <span><b>#${i+1}</b> ${s.name} <small>(${s.groupName || 'بدون مجموعة'})</small></span>
+        <b style="color:var(--success)">${s.pts}</b>
+        <button class="btn" style="background:#333" onclick="showPointsDetail(${s.idx})">تفاصيل</button>
+      </div>
+    `).join('');
+    document.getElementById('globalHonorList').innerHTML = html || '<p>لا يوجد طلاب</p>';
+}
+
+function getGlobalHonorFilteredRanked() {
+    const year = document.getElementById('globalHonorYear')?.value || '';
+    const gid = document.getElementById('globalHonorGroup')?.value || '';
+    return students
+      .map((s, idx) => ({ ...s, idx, pts: Number(calculatePoints(s).total) }))
+      .filter(s => studentMatchesYearFilter(s, year) && (!gid || s.groupId === gid))
+      .sort((a, b) => b.pts - a.pts);
+}
+
+function sendHonorTop3WA() {
+    const ranked = getGlobalHonorFilteredRanked().slice(0, 3);
+    if (!ranked.length) return alert('لا يوجد طلاب في الاختيار الحالي');
+    const gid = document.getElementById('globalHonorGroup')?.value || '';
+    const year = document.getElementById('globalHonorYear')?.value || 'كل السنوات';
+    const g = groups.find(x => x.id === gid);
+    const teacherPhoneRaw = (g?.teacherPhone || '').trim() || DEFAULT_TEACHER_PHONE;
+    const teacherPhone = teacherPhoneRaw.startsWith('0') ? '2' + teacherPhoneRaw : teacherPhoneRaw;
+    let msg = `🏆 تقرير لوحة الشرف\nالسنة: ${year}\nالمجموعة: ${g?.name || 'كل المجموعات'}\n\n`;
+    ranked.forEach((s, i) => { msg += `${i + 1}) ${s.name} - ${s.pts} نقطة\n`; });
+    window.open(`https://wa.me/${teacherPhone}?text=${encodeURIComponent(msg)}`, '_blank');
+}
+
+        function showPointsDetail(i) {
+            let s = students[i]; let p = calculatePoints(s);
+            document.getElementById('modalBody').innerHTML = `
+                <h3 style="text-align:center; color:var(--gold);">🏆 كارت التفوق 🏆</h3>
+                <h2 style="text-align:center; margin:10px 0;">${s.name}</h2>
+                <div style="background:rgba(255,255,255,0.05); padding:15px; border-radius:15px; border-left:5px solid var(--gold);">
+                    <p style="display:flex; justify-content:space-between; margin-bottom:10px;"><span>📅 نقاط الحضور:</span> <b>${p.attP}</b></p>
+                    <p style="display:flex; justify-content:space-between; margin-bottom:10px;"><span>📚 نقاط الواجب:</span> <b>${p.hwP}</b></p>
+                    <p style="display:flex; justify-content:space-between; margin-bottom:10px;"><span>✍️ متوسط الامتحانات:</span> <b>${p.exAvg}</b></p>
+                    <hr style="opacity:0.1; margin:10px 0;">
+                    <p style="display:flex; justify-content:space-between; font-size:1.2rem; color:var(--success)"><span>المجموع:</span> <b>${p.total}</b></p>
+                </div>
+                <button class="btn btn-primary" style="margin-top:12px; background:var(--whatsapp)" onclick="sendStudentPointsToParent(${i})">إرسال النقط لولي الأمر</button>
+                <button class="btn btn-primary" style="margin-top:20px" onclick="closeModal()">إغلاق</button>
+            `;
+            document.getElementById('genericModal').style.display = 'flex';
+        }
+
+function sendStudentPointsToParent(i) {
+    const s = students[i];
+    const p = calculatePoints(s);
+    if (!s?.pPhone) return alert('رقم ولي الأمر غير موجود');
+    const phone = s.pPhone.startsWith('0') ? '2' + s.pPhone : s.pPhone;
+    const msg = `السلام عليكم\nتقرير نقاط الطالب/ ${s.name}\n\n📅 نقاط الحضور: ${p.attP}\n📚 نقاط الواجب: ${p.hwP}\n✍️ متوسط الامتحانات: ${p.exAvg}\n🏆 المجموع: ${p.total}`;
+    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
+}
+
+        // --- ميزة الواتساب الجديدة ---
+        function showWhatsAppOptions(i) {
+            let s = students[i];
+            document.getElementById('modalBody').innerHTML = `
+                <h3>📱 تقارير الواتساب: ${s.name}</h3>
+                <p style="font-size:13px; margin:10px 0; opacity:0.8">اختر نوع الرسالة المراد إرسالها لولي الأمر:</p>
+                <div class="wa-btn-options">
+                    <button class="btn" style="background:var(--success)" onclick="sendWAReport(${i}, 'attendance')">✅ تقرير حضور</button>
+                    <button class="btn" style="background:var(--danger)" onclick="sendWAReport(${i}, 'absent')">❌ إبلاغ غياب</button>
+                </div>
+                <button class="btn btn-primary" style="background:#555; margin-top:15px" onclick="closeModal()">إغلاق</button>
+            `;
+            document.getElementById('genericModal').style.display = 'flex';
+        }
+
+        function sendWAReport(i, type) {
+            let s = students[i];
+            const lessonDay = getLessonDateForReports();
+            const clockDay = getTodayDate();
+            let msg = "";
+
+            if (type === 'absent') {
+                msg = `السلام عليكم يا فندم.. بنحيط سيادتكم علماً بأن الطالب/ *${s.name}* قد تغيب عن حصة اليوم الموافق *${lessonDay}*. نرجو المتابعة والاهتمام.`;
+            } else {
+                // بيانات نفس يوم الحصة (بعد منتصف الليل لسه نحسبه نفس اليوم)
+                const todayHW = (s.homeworks || []).find(h => h.date === lessonDay) || (s.homeworks || []).find(h => h.date === clockDay);
+                const todayEX = (s.exams || []).find(e => e.date === lessonDay) || (s.exams || []).find(e => e.date === clockDay);
+                
+                msg = `السلام عليكم يا فندم.. تقرير الطالب/ *${s.name}* ليوم *${lessonDay}*:\n\n`;
+                msg += `✅ الحضور: *تم الحضور*\n`;
+                msg += `📚 تقييم الواجب: *${todayHW ? todayHW.rank : 'لم يتم التقييم بعد'}*\n`;
+                if(todayEX) msg += `📝 درجة امتحان اليوم: *${todayEX.score} من ${todayEX.total}*\n`;
+                msg += `\nشكراً لمتابعتكم المستمرة 🚀`;
+            }
+
+            let phone = s.pPhone.startsWith('0') ? '2' + s.pPhone : s.pPhone;
+            window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
+        }
+
+function sendQRWhatsApp(i) {
+    let s = students[i];
+    let canvas = document.querySelector("#qArea canvas");
+    
+    if (canvas) {
+        // حركة التحميل التلقائي (بتشتغل 100% على اللاب وتسهل على المستر)
+        let downloadLink = document.createElement('a');
+        downloadLink.setAttribute('download', `QR-${s.name}.png`);
+        downloadLink.setAttribute('href', canvas.toDataURL("image/png"));
+        downloadLink.click();
+        const saveHint = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
+            ? '✅دوس على الصوة وحملها على الجهاز ..'
+            : '✅ تم تنزيل صورة الكود في مجلد التنزيلات.';
+        alert(saveHint);
+    }               
+
+    const teacherName = String(TEACHER_DISPLAY_NAME || '').trim() || 'المدرس';
+    let msg = `أهلاً يا *${s.name}*.. 🌟 \nده كود الدخول الخاص بك في حصة الأستاذ ${teacherName}. \n\nيرجى حفظ هذه الصورة وإظهارها للسكرتارية عند الدخول لتسجيل حضورك. \n\nبالتوفيق يا بطل! ✨`;
+    
+    let phone = s.sPhone.startsWith('0') ? '2' + s.sPhone : s.sPhone;
+    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
+}
+
+function showAcademic(i) {
+            let s = students[i];
+            
+            // تعديل عرض الواجبات مع إضافة زرار المسح
+            let hwLog = s.homeworks.map((h, idx) => `
+                <div class="log-item">
+                    📚 واجب: <b>${h.rank}</b> 
+                    <span onclick="deleteHW(${i}, ${idx})" style="color:var(--danger); cursor:pointer; float:left; font-weight:bold; margin-right:10px;">❌</span>
+                    <small style="float:left">${h.date}</small>
+                </div>`).reverse().join('');
+
+            // تعديل عرض الامتحانات مع إضافة زرار المسح
+            let exLog = s.exams.map((e, idx) => `
+                <div class="log-item">
+                    ✍️ ${e.title}: <b>${e.score}/${e.total}</b> 
+                    <span onclick="deleteEx(${i}, ${idx})" style="color:var(--danger); cursor:pointer; float:left; font-weight:bold; margin-right:10px;">❌</span>
+                    <small style="float:left">${e.date}</small>
+                </div>`).reverse().join('');
+
+let attLog = (s.attendanceLog || []).map((a, idx) => `
+    <div class="log-item" style="border-right:3px solid var(--info)">
+        📅 ${a.date || '---'}: <b>${a.status === 'present' ? 'حضور' : 'غياب'}</b>
+        <span onclick="deleteAtt(${i}, ${idx})" style="color:var(--danger); cursor:pointer; float:left; font-weight:bold;">❌</span>
+    </div>`).reverse().join('');
+    function deleteAtt(studentIdx, itemIdx) {
+    if(confirm("هل تريد مسح سجل الحضور هذا؟")) {
+        if (!students[studentIdx].attendanceLog) students[studentIdx].attendanceLog = [];
+        students[studentIdx].attendanceLog.splice(itemIdx, 1);
+        save(students[studentIdx]);
+        showAcademic(studentIdx);
+        draw();
+    }
+}            
+            document.getElementById('modalBody').innerHTML = `
+                <h3>سجل: ${s.name}</h3>
+                <div class="glass-box" style="padding:10px; margin:10px 0;">
+                    <h4 style="margin-bottom:8px;">📝 تقييم الواجب الجديد</h4>
+                    <div class="hw-btn-grid">
+                        <button class="btn hw-btn" style="background:var(--success); color:#000" onclick="addHW(${i},'ممتاز')">ممتاز</button>
+                        <button class="btn hw-btn" style="background:var(--warning); color:#000" onclick="addHW(${i},'جيد جداً')">جيد جداً</button>
+                        <button class="btn hw-btn" style="background:#c0c0c0; color:#000" onclick="addHW(${i},'جيد')">جيد</button>
+                        <button class="btn hw-btn" style="background:#cd7f32" onclick="addHW(${i},'مقبول')">مقبول</button>
+                    </div>
+                </div>
+                <div class="glass-box" style="padding:10px; margin:10px 0;">
+                    <input id="exT" placeholder="اسم الامتحان">
+                    <div style="display:flex; gap:5px;"><input id="exS" type="number" placeholder="درجته"><input id="exM" type="number" placeholder="من"></div>
+                    <button class="btn btn-primary" style="height:35px; margin-top:5px" onclick="addEx(${i})">حفظ الامتحان</button>
+                </div>
+                <div style="max-height:250px; overflow-y:auto; border-top:1px solid #555; padding-top:10px;">
+                    <h4 style="color:var(--info); margin-bottom:10px;">📅 سجل الحضور:</h4>
+                    ${attLog || '<p style="font-size:12px; opacity:0.5">لا يوجد غياب/حضور مسجل</p>'}
+                    <h4 style="color:var(--warning); margin:15px 0 10px 0;">📝 سجل التقييمات:</h4>
+                    ${hwLog} ${exLog}
+                </div>
+                <button class="btn btn-primary" style="background:var(--danger); margin-top:10px" onclick="closeModal()">إغلاق السجل</button>
+            `;
+            document.getElementById('genericModal').style.display = 'flex';
+        }
+
+        function handlePay(i) {
+            let s = students[i];
+            if(!s.payment) {
+                if(confirm(`تأكيد دفع ${s.name}؟`)) { s.payment = true; s.payDate = getTodayDate(); s.payTimestamp = getNowMs(); }
+            } else { if(confirm("إلغاء الدفع؟")) { s.payment = false; s.payDate = null; s.payTimestamp = null; } }
+            save(s); draw();
+        }
+
+        function addHW(i, r) { students[i].homeworks.push({ rank: r, date: getTodayDate() }); save(students[i]); showAcademic(i); draw(); }
+        function addEx(i) {
+            let t = document.getElementById('exT').value, s = document.getElementById('exS').value, m = document.getElementById('exM').value;
+            if(!t || !s || !m) return alert("يا مستر، من فضلك دخل اسم الامتحان والدرجة كاملة");
+            const score = normalizeNumber(s, -1);
+            const total = normalizeNumber(m, -1);
+            if (score < 0 || total <= 0) return alert("من فضلك ادخل درجات صحيحة");
+            students[i].exams.push({ title: t, score, total, date: getTodayDate() });
+            save(students[i]); showAcademic(i); draw();
+        }
+        // وظيفة مسح الواجب
+        function deleteHW(studentIdx, itemIdx) {
+            if(confirm("هل أنت متأكد من مسح تقييم هذا الواجب؟")) {
+                students[studentIdx].homeworks.splice(itemIdx, 1);
+                save(students[studentIdx]); 
+                showAcademic(studentIdx); // عشان السجل يتحدث قدامك فوراً
+                draw(); // عشان لوحة الشرف تتحدث
+            }
+        }
+
+        // وظيفة مسح الامتحان
+        function deleteEx(studentIdx, itemIdx) {
+            if(confirm("هل أنت متأكد من مسح درجة هذا الامتحان؟")) {
+                students[studentIdx].exams.splice(itemIdx, 1);
+                save(students[studentIdx]); 
+                showAcademic(studentIdx); // عشان السجل يتحدث قدامك فوراً
+                draw(); // عشان لوحة الشرف تتحدث
+            }
+        }
+
+function openScanner() {
+    if (!activeSession) {
+        alert("ابدأ حصة جديدة الأول");
+        return;
+    }
+    ensureActiveSessionShape();
+    if (activeSession?.groupName) {
+        document.getElementById('sessionBannerText').textContent = `المجموعة: ${activeSession.groupName} | السكانر لهذه المجموعة`;
+    }
+    updateScannerSessionCount();
+    document.getElementById('scannerModal').style.display = 'flex';
+    syncModalLockState();
+    if (!html5QrCode) {
+        html5QrCode = new Html5Qrcode("reader");
+    }
+    if (scannerRunning) return;
+
+    const qrSize = Math.min(280, Math.max(160, Math.floor(window.innerWidth * 0.68)));
+    const camConfig = { facingMode: "environment" };
+    const scanConfig = { fps: 10, qrbox: Math.round(qrSize) };
+
+    html5QrCode.start(
+        camConfig,
+        scanConfig,
+        (txt) => {
+            const now = Date.now();
+            if (now < scanCooldownUntil) return;
+            const normalized = String(txt || '').trim();
+            if (!normalized) return;
+            if (normalized === lastScanText && (now - lastScanAt) < 2200) return;
+            lastScanText = normalized;
+            lastScanAt = now;
+
+            let s = students.find(x => x.id === normalized);
+
+            if (s) {
+                if (activeSession.groupId && s.groupId !== activeSession.groupId) {
+                    alert("⚠️ الطالب ليس في المجموعة النشطة حالياً");
+                    return;
+                }
+                const reg = registerPresentInSession(s.id, 'scanner');
+                if (!reg.ok) {
+                    alert(reg.previousMethod === 'manual'
+                        ? `ℹ️ الطالب ${s.name} تم تسجيل حضوره يدوياً في هذه الحصة — لا يمكن التسجيل بالسكانر مرة أخرى.`
+                        : `ℹ️ الطالب ${s.name} مسجل بالفعل بالسكانر في هذه الحصة.`);
+                    return;
+                }
+                upsertStudentSessionPresence(s, 'scanner');
+                save(s);
+                updateScannerSessionCount();
+                alert("✅ تم تسجيل حضور (سكانر): " + s.name);
+                draw();
+                scanCooldownUntil = Date.now() + 550;
+                if (html5QrCode && typeof html5QrCode.pause === 'function') {
+                    try {
+                        html5QrCode.pause(true);
+                        setTimeout(() => {
+                            try { html5QrCode.resume(); } catch (_) {}
+                        }, 520);
+                    } catch (_) {}
+                }
+            } else {
+                alert("⚠️ عذراً.. الكود ده مش متسجل في السيستم عندنا!");
+            }
+        }
+    ).then(() => {
+        scannerRunning = true;
+    }).catch(e => {
+        console.log("Error starting scanner", e);
+        scannerRunning = false;
+        alert("تعذّر تشغيل الكاميرا. تأكد من السماح بالوصول للكاميرا، أو جرّب إغلاق التطبيقات الأخرى التي تستخدمها.");
+    });
+}
+
+function updateScannerSessionCount() {
+    const countEl = document.getElementById('scannerCountValue');
+    const totalEl = document.getElementById('scannerTotalValue');
+    if (!countEl) return;
+    const count = Array.isArray(activeSession?.presentStudentIds) ? activeSession.presentStudentIds.length : 0;
+    const total = activeSession?.groupId ? students.filter(s => s.groupId === activeSession.groupId).length : 0;
+    countEl.textContent = String(count);
+    if (totalEl) totalEl.textContent = String(total);
+}
+async function closeScanner() {
+    document.getElementById('scannerModal').style.display = 'none';
+    syncModalLockState();
+
+    if (html5QrCode) {
+        try {
+            await html5QrCode.stop();
+        } catch (err) {
+            console.log("Scanner stop:", err);
+        }
+        try {
+            if (typeof html5QrCode.clear === 'function') html5QrCode.clear();
+        } catch (_) {}
+        html5QrCode = null;
+        scannerRunning = false;
+    }
+}
+        function prepareQR(i) {
+    let s = students[i];
+    document.getElementById('modalBody').innerHTML = `
+        <div style="text-align:center; padding: 10px;">
+            <h3 style="color:var(--primary); margin-bottom:15px;">كود الدخول: ${s.name}</h3>
+            
+            <div id="qArea" style="background:white; padding:20px; border-radius:15px; display:inline-block; box-shadow: 0 4px 15px rgba(0,0,0,0.2); margin-bottom:20px;"></div>
+            
+            <div style="margin-top:10px;">
+                <button class="btn" style="background:var(--whatsapp); width:100%; height:55px; font-size:16px;" onclick="sendQRWhatsApp(${i})">
+                    ارسال الكود لواتساب الطالب 📱
+                </button>
+            </div>
+            
+            <button class="btn" style="background:var(--danger); margin-top:15px; width:100%; opacity:0.8;" onclick="closeModal()">إغلاق</button>
+        </div>
+    `;
+    document.getElementById('genericModal').style.display = 'flex';
+    // توليد الكيو ار
+    new QRCode(document.getElementById("qArea"), { text: s.id, width: 220, height: 220 });
+}
+
+        function downloadQR(name) { let c = document.querySelector("#qArea canvas"); let l = document.createElement('a'); l.download = `QR-${name}.png`; l.href = c.toDataURL(); l.click(); }
+
+        function showPaidList() {
+            let pH = '<h3>✅ دافعين</h3>', uH = '<hr style="margin:20px 0; opacity:0.2"><h3>❌ غير دافعين</h3>';
+            students.forEach(s => { let item = `<div class="log-item"><b>${s.name}</b><br><small>${s.year}</small></div>`; if(s.payment) pH += item; else uH += item; });
+            document.getElementById('modalBody').innerHTML = pH + uH + `<button class="btn btn-primary" onclick="closeModal()">إغلاق</button>`;
+            document.getElementById('genericModal').style.display = 'flex';
+        }
+
+        function editStd(i) {
+            let s = students[i]; ['name','center','sPhone','pPhone','year','address'].forEach(id => document.getElementById(id).value = s[id] || '');
+            document.getElementById('groupSelect').value = s.groupId || '';
+            editIdx = i; document.getElementById('mainBtn').innerText = "✅ تحديث البيانات"; window.scrollTo(0,0);
+        }
+function del(i) {
+    let s = students[i]; // بنعرف هو مين الطالب اللي هنمسحه
+    
+    if(confirm(`هل أنت متأكد من حذف الطالب: ${s.name} نهائياً؟`)) {
+        purgeOfflineQueueForStudentId(s.id);
+        if (navigator.onLine) {
+            studentsRef.doc(s.id).delete().catch(() => enqueueSync({ type: 'delete', id: s.id, ts: getNowMs() }));
+        } else {
+            enqueueSync({ type: 'delete', id: s.id, ts: getNowMs() });
+        }
+        deleteItemFromIDB(IDB_STUDENTS, s.id);
+
+        students.splice(i, 1);
+        
+        localStorage.setItem('pro_v_ultimate', JSON.stringify(students));
+        
+        draw(); 
+        
+        alert("تم الحذف بنجاح");
+
+    }
+}        function closeModal() {
+    document.getElementById('genericModal').style.display = 'none';
+    const modal = document.querySelector('#genericModal .modal-content');
+    if (modal) modal.style.maxWidth = "450px";
+    syncModalLockState();
+}
+        function clearInputs() {
+    ['name','center','sPhone','pPhone','address'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+    });
+    const year = document.getElementById('year');
+    if (year) year.value = 'الصف الأول الثانوي';
+    const nameEl = document.getElementById('name');
+    if (nameEl) {
+        nameEl.value = '';
+        try { nameEl.focus(); } catch (_) {}
+    }
+}
+       
+        draw();
+       function handleLogout() {
+    if(confirm("هل تريد تسجيل الخروج؟ (سيتم طلب كلمة المرور مرة أخرى)")) {
+        localStorage.removeItem('sessionActive');
+        localStorage.removeItem('session_token');
+        localStorage.removeItem('session_expiry');
+        localStorage.removeItem('active_session');
+        window.location.reload();
+    }
+}
+function markAttendanceManually(i) {
+    let s = students[i];
+    if (!activeSession) {
+        alert("ابدأ الحصة الاول لتسجيل حضور يدوي");
+        return;
+    }
+    ensureActiveSessionShape();
+    if (activeSession.groupId && s.groupId !== activeSession.groupId) {
+        alert("⚠️ الطالب ليس في المجموعة النشطة حالياً");
+        return;
+    }
+    if (activeSession.presentStudentIds.includes(s.id)) {
+        const pm = activeSession.presenceMethods[s.id];
+        alert(pm === 'scanner'
+            ? `ℹ️ الطالب ${s.name} تم تسجيل حضوره بالسكانر في هذه الحصة — لا يمكن التسجيل يدوياً مرة أخرى.`
+            : `ℹ️ الطالب ${s.name} مسجل حضور يدوي بالفعل في هذه الحصة.`);
+        return;
+    }
+    if (!confirm(`تأكيد تسجيل حضور يدوي للطالب: ${s.name} ؟`)) return;
+    const reg = registerPresentInSession(s.id, 'manual');
+    if (!reg.ok) {
+        alert(reg.previousMethod === 'scanner'
+            ? `ℹ️ الطالب ${s.name} تم تسجيل حضوره بالسكانر في هذه الحصة — لا يمكن التسجيل يدوياً مرة أخرى.`
+            : `ℹ️ الطالب ${s.name} مسجل حضور بالفعل في الحصة الحالية.`);
+        return;
+    }
+    upsertStudentSessionPresence(s, 'manual');
+    save(s);
+    updateScannerSessionCount();
+    draw();
+
+    alert("✅ تم تسجيل حضور " + s.name + " يدوياً بنجاح");
+}
+
+function goHome() {
+    closeModal();
+    const lbl = document.getElementById('groupLabel');
+    if (lbl) lbl.textContent = 'الرئيسية والمالية 🏛️';
+    selectedGroupId = '';
+    toggleGroupWorkspace(false);
+    localStorage.setItem('last_view', 'home');
+    localStorage.removeItem('last_group_id');
+    localStorage.removeItem('current_group_id');
+    applyHomeBackground();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function toggleGroupWorkspace(show) {
+    const ids = ['groupFormBox','groupFilterBox','groupAdminHint','groupTableBox','groupDeleteBox'];
+    ids.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (id === 'groupFilterBox') el.style.display = show ? 'grid' : 'none';
+        else el.style.display = show ? 'block' : 'none';
+    });
+    const extra = document.getElementById('extraFieldsBox');
+    if (extra) extra.style.display = show ? 'none' : 'block';
+    if (show && selectedGroupId) {
+        const g = groups.find(x => x.id === selectedGroupId);
+        const count = students.filter(s => s.groupId === selectedGroupId).length;
+        const info = document.getElementById('groupDeleteInfo');
+        if (info) info.textContent = `المجموعة: ${g?.name || '---'} | عدد الطلاب: ${count}`;
+    }
+}
+
+function enterGroup(id) {
+    selectedGroupId = id;
+    const g = groups.find(x => x.id === id);
+    const lbl = document.getElementById('groupLabel');
+    if (lbl) lbl.textContent = `📍 ${g?.name || 'مجموعة'} - ${g?.center || ''}`;
+    applyGroupBackground(id);
+    toggleGroupWorkspace(true);
+    localStorage.setItem('last_view', 'group');
+    localStorage.setItem('last_group_id', id);
+    localStorage.setItem('current_group_id', id);
+    document.getElementById('groupSelect').value = id;
+    draw();
+    closeModal();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function loadMoreRows() {
+    renderLimit += 120;
+    draw();
+}
+
+function ensureDefaultGroups() {
+    if (!groups.length) localStorage.setItem('sms_groups', JSON.stringify(groups));
+}
+
+function ensureDataShape() {
+    students.forEach((s) => {
+        if (!s.paymentLogs) s.paymentLogs = [];
+        if (!s.groupId) s.groupId = '';
+        if (!s.groupName) s.groupName = getGroupNameById(s.groupId);
+        const gg = groups.find(x => x.id === s.groupId);
+        if ((!s.year || String(s.year).trim() === 'غير محدد') && gg && gg.studyYear) {
+            s.year = gg.studyYear;
+        }
+        if (!s.address) s.address = '';
+        if (!s.homeworks) s.homeworks = [];
+        if (!s.exams) s.exams = [];
+        if (!s.attendance) s.attendance = [];
+        if (!s.attendanceLog) s.attendanceLog = [];
+        s.exams = (s.exams || []).map(ex => ({
+            ...ex,
+            score: normalizeNumber(ex.score, 0),
+            total: normalizeNumber(ex.total, 0)
+        }));
+        if (s.attendance.length && !s.attendanceLog.length) {
+            s.attendanceLog = s.attendance.map((a, idx) => ({
+                date: getTodayDate(),
+                status: 'present',
+                at: a,
+                sessionId: `legacy-${s.id || 'student'}-${idx}`
+            }));
+        }
+        if (s.attendanceLog.length) {
+            const uniqueBySession = new Map();
+            s.attendanceLog.forEach((entry, idx) => {
+                const key = entry?.sessionId || `legacy-${s.id || 'student'}-${idx}`;
+                uniqueBySession.set(key, { ...entry, sessionId: key });
+            });
+            s.attendanceLog = Array.from(uniqueBySession.values());
+        }
+    });
+}
+
+function renderGroupSelect() {
+    const select = document.getElementById('groupSelect');
+    if (!select) return;
+    let options = `<option value="">بدون مجموعة</option>`;
+    groups.forEach(g => {
+        options += `<option value="${g.id}">${g.name} - ${g.day} ${g.time}</option>`;
+    });
+    select.innerHTML = options;
+}
+
+function openGroupManager() {
+    let list = groups.map(g => `
+      <div class="group-card" style="background:linear-gradient(135deg, ${g.theme || '#667eea'}cc, #161625);" onclick="enterGroup('${g.id}')">
+        <b style="font-size:17px">${g.name}</b>
+        <small style="opacity:.9">📍 ${g.center || '---'}</small>
+        <small style="opacity:.85">🎓 ${g.studyYear || '---'}</small>
+        <small style="opacity:.8">🗓️ ${g.day || '---'} | ⏰ ${g.time || '---'}</small>
+        <div style="position:absolute;bottom:8px;left:8px;font-size:11px;background:rgba(0,0,0,.22);padding:2px 8px;border-radius:8px;">
+          ${students.filter(s => s.groupId === g.id).length} طالب
+        </div>
+      </div>
+    `).join('');
+    document.getElementById('modalBody').innerHTML = `
+      <h3>إدارة المجموعات</h3>
+      <input id="groupNameFilter" placeholder="ابحث باسم المجموعة..." oninput="filterGroupsInModal()">
+      <div id="groupModalSearchMeta" style="font-size:12px;margin:6px 0;opacity:0.9;"></div>
+      <button class="btn btn-primary" onclick="openAddGroupModal()">إضافة مجموعة جديدة</button>
+      <div class="groups-grid" id="groupsGridWrap" style="margin-top:10px;">${list || '<p>لا توجد مجموعات</p>'}</div>
+      <button class="btn btn-primary" style="background:#555" onclick="closeModal()">إغلاق</button>
+    `;
+    document.getElementById('genericModal').style.display = 'flex';
+}
+
+function filterGroupsInModal() {
+    const q = (document.getElementById('groupNameFilter').value || '').toLowerCase();
+    const filtered = groups.filter(g => (g.name || '').toLowerCase().includes(q));
+    const meta = document.getElementById('groupModalSearchMeta');
+    if (meta) {
+        if (!q.trim()) meta.textContent = '';
+        else meta.textContent = filtered.length ? `عرض ${filtered.length} مجموعة مطابقة.` : 'لا توجد مجموعات مطابقة للبحث.';
+    }
+    document.getElementById('groupsGridWrap').innerHTML = filtered.map(g => `
+      <div class="group-card" style="background:linear-gradient(135deg, ${g.theme || '#667eea'}cc, #161625);" onclick="enterGroup('${g.id}')">
+        <b style="font-size:17px">${g.name}</b>
+        <small style="opacity:.9">📍 ${g.center || '---'}</small>
+        <small style="opacity:.85">🎓 ${g.studyYear || '---'}</small>
+        <small style="opacity:.8">🗓️ ${g.day || '---'} | ⏰ ${g.time || '---'}</small>
+        <div style="position:absolute;bottom:8px;left:8px;font-size:11px;background:rgba(0,0,0,.22);padding:2px 8px;border-radius:8px;">${students.filter(s => s.groupId === g.id).length} طالب</div>
+      </div>
+    `).join('') || '<p>لا يوجد مجموعات بهذا الاسم</p>';
+}
+
+function deleteSelectedGroup() {
+    if (!selectedGroupId) return;
+    deleteGroup(selectedGroupId, true);
+}
+
+function deleteGroup(groupId, allowStudentsDelete = false) {
+    const g = groups.find(x => x.id === groupId);
+    if (!g) return;
+    const count = students.filter(s => s.groupId === groupId).length;
+    const removedStudents = students.filter(s => s.groupId === groupId);
+    if (count > 0) {
+        if (!allowStudentsDelete) {
+            alert(`لا يمكن حذف المجموعة "${g.name}" لأنها تحتوي على ${count} طالب. ادخل المجموعة واحذفها من الداخل لو عايز حذف الطلاب معها.`);
+            return;
+        }
+        const ok = confirm(`المجموعة "${g.name}" تحتوي على ${count} طالب.\nهل تريد حذف المجموعة ومعها كل الطلاب نهائياً؟`);
+        if (!ok) return;
+        const ok2 = confirm(`تنبيه مهم: هذا سيحذف ${count} طالباً نهائياً من النظام.
+هل تريد المتابعة؟`);
+        if (!ok2) return;
+    }
+    if (!confirm(`تأكيد حذف المجموعة: ${g.name}؟`)) return;
+    purgeOfflineQueueForGroupId(groupId);
+    removedStudents.forEach(s => purgeOfflineQueueForStudentId(s.id));
+    if (count > 0) {
+        students = students.filter(s => s.groupId !== groupId);
+        localStorage.setItem('pro_v_ultimate', JSON.stringify(students));
+    }
+    if (navigator.onLine) {
+        groupsRef.doc(groupId).delete().catch(err => {
+            console.log('Failed to delete group from Firestore', err);
+            enqueueSync({ type: 'deleteGroup', id: groupId, ts: getNowMs() });
+        });
+        removedStudents.forEach(s => {
+            studentsRef.doc(s.id).delete().catch(err => {
+                console.log('Failed to delete student on group removal', err);
+                enqueueSync({ type: 'delete', id: s.id, ts: getNowMs() });
+            });
+            deleteItemFromIDB(IDB_STUDENTS, s.id);
+        });
+    } else {
+        enqueueSync({ type: 'deleteGroup', id: groupId, ts: getNowMs() });
+        removedStudents.forEach(s => {
+            enqueueSync({ type: 'delete', id: s.id, ts: getNowMs() });
+            deleteItemFromIDB(IDB_STUDENTS, s.id);
+        });
+    }
+    deleteItemFromIDB(IDB_GROUPS, groupId);
+    students = students.filter(s => s.groupId !== groupId);
+    groups = groups.filter(x => x.id !== groupId);
+    localStorage.setItem('pro_v_ultimate', JSON.stringify(students));
+    persistGroups();
+    if (selectedGroupId === groupId) {
+        selectedGroupId = '';
+        goHome();
+    }
+    renderGroupSelect();
+    updateKPIs();
+    openGroupManager();
+}
+
+function openAddGroupModal() {
+    document.getElementById('modalBody').innerHTML = `
+      <h3 style="text-align:center;color:var(--gold)">إضافة مجموعة</h3>
+      <input id="gName" placeholder="اسم المجموعة">
+      <input id="gCenter" placeholder="اسم السنتر">
+      <input id="gTeacherPhone" placeholder="رقم المدرس (واتساب) +20..." value="${getGlobalTeacherPhone()}">
+      <select id="gYear">
+        <option value="الصف الأول الثانوي">أولى ثانوي</option>
+        <option value="الصف الثاني الثانوي">تانية ثانوي</option>
+        <option value="الصف الثالث الثانوي">تالتة ثانوي</option>
+      </select>
+      <select id="gDay">
+        <option value="السبت">السبت</option>
+        <option value="الأحد">الأحد</option>
+        <option value="الإثنين">الإثنين</option>
+        <option value="الثلاثاء">الثلاثاء</option>
+        <option value="الأربعاء">الأربعاء</option>
+        <option value="الخميس">الخميس</option>
+        <option value="الجمعة">الجمعة</option>
+      </select>
+      <input id="gTime" type="time" placeholder="الساعة">
+      <button class="btn btn-primary" onclick="addGroup()">حفظ المجموعة</button>
+      <button class="btn btn-primary" style="background:#555" onclick="openGroupManager()">رجوع</button>
+    `;
+    document.getElementById('genericModal').style.display = 'flex';
+}
+
+function openEditSelectedGroupModal() {
+    if (!selectedGroupId) return alert('ادخل على مجموعة أولاً');
+    const g = groups.find(x => x.id === selectedGroupId);
+    if (!g) return alert('المجموعة غير موجودة');
+    document.getElementById('modalBody').innerHTML = `
+      <h3 style="text-align:center;color:var(--gold)">تعديل المجموعة</h3>
+      <input id="gName" placeholder="اسم المجموعة" value="${g.name || ''}">
+      <input id="gCenter" placeholder="اسم السنتر" value="${g.center || ''}">
+      <input id="gTeacherPhone" placeholder="رقم المدرس (واتساب) +20..." value="${g.teacherPhone || getGlobalTeacherPhone()}">
+      <select id="gYear">
+        <option value="الصف الأول الثانوي" ${g.studyYear === 'الصف الأول الثانوي' ? 'selected' : ''}>أولى ثانوي</option>
+        <option value="الصف الثاني الثانوي" ${g.studyYear === 'الصف الثاني الثانوي' ? 'selected' : ''}>تانية ثانوي</option>
+        <option value="الصف الثالث الثانوي" ${g.studyYear === 'الصف الثالث الثانوي' ? 'selected' : ''}>تالتة ثانوي</option>
+      </select>
+      <select id="gDay">
+        <option value="السبت" ${g.day === 'السبت' ? 'selected' : ''}>السبت</option>
+        <option value="الأحد" ${g.day === 'الأحد' ? 'selected' : ''}>الأحد</option>
+        <option value="الإثنين" ${g.day === 'الإثنين' ? 'selected' : ''}>الإثنين</option>
+        <option value="الثلاثاء" ${g.day === 'الثلاثاء' ? 'selected' : ''}>الثلاثاء</option>
+        <option value="الأربعاء" ${g.day === 'الأربعاء' ? 'selected' : ''}>الأربعاء</option>
+        <option value="الخميس" ${g.day === 'الخميس' ? 'selected' : ''}>الخميس</option>
+        <option value="الجمعة" ${g.day === 'الجمعة' ? 'selected' : ''}>الجمعة</option>
+      </select>
+      <input id="gTime" type="time" placeholder="الساعة" value="${g.time || ''}">
+      <button class="btn btn-primary" onclick="saveEditedSelectedGroup()">حفظ التعديلات</button>
+      <button class="btn btn-primary" style="background:#555" onclick="closeModal()">إلغاء</button>
+    `;
+    document.getElementById('genericModal').style.display = 'flex';
+}
+
+function saveEditedSelectedGroup() {
+    if (!selectedGroupId) return;
+    const idx = groups.findIndex(x => x.id === selectedGroupId);
+    if (idx === -1) return;
+    const name = document.getElementById('gName').value.trim();
+    if (!name) return alert('اسم المجموعة مطلوب');
+    groups[idx].name = name;
+    groups[idx].center = document.getElementById('gCenter').value.trim();
+    const tp = (document.getElementById('gTeacherPhone')?.value || '').trim();
+    groups[idx].teacherPhone = tp || groups[idx].teacherPhone || getGlobalTeacherPhone();
+    groups[idx].studyYear = document.getElementById('gYear').value;
+    groups[idx].day = document.getElementById('gDay').value;
+    groups[idx].time = document.getElementById('gTime').value;
+    students.forEach(s => {
+        if (s.groupId === selectedGroupId) {
+            s.groupName = groups[idx].name;
+            s.center = groups[idx].center || s.center;
+            save(s);
+        }
+    });
+    syncSingleGroup(groups[idx]);
+    persistGroups();
+    renderGroupSelect();
+    updateKPIs();
+    enterGroup(selectedGroupId);
+    closeModal();
+    alert('تم تعديل بيانات المجموعة بنجاح');
+}
+
+async function addGroup() {
+    const name = document.getElementById('gName').value.trim();
+    if (!name) return alert('اسم المجموعة مطلوب');
+    const g = {
+        id: 'G-' + getNowMs(),
+        name,
+        center: document.getElementById('gCenter').value.trim(),
+        studyYear: document.getElementById('gYear').value,
+        day: document.getElementById('gDay').value.trim(),
+        time: document.getElementById('gTime').value.trim(),
+        teacherPhone: (document.getElementById('gTeacherPhone')?.value || '').trim() || getGlobalTeacherPhone(),
+        theme: groupThemes[groups.length % groupThemes.length]
+    };
+    groups.push(g);
+    persistGroups();
+    renderGroupSelect();
+    try {
+        await syncSingleGroup(g);
+    } catch (e) {
+        console.log('addGroup sync', e);
+    }
+    openGroupManager();
+    updateKPIs();
+}
+
+function openStartSessionModal() {
+    const opts = groups.map(g => `<option value="${g.id}">${g.name} - ${g.day} ${g.time}</option>`).join('');
+    document.getElementById('modalBody').innerHTML = `
+      <h3 style="text-align:center;color:var(--gold)">بدء حصة</h3>
+      <p style="opacity:.8;font-size:13px;text-align:center">اختار المجموعة ثم ابدأ الحصة</p>
+      <select id="sessionGroup">${opts}</select>
+      <button class="btn btn-primary" onclick="startSessionNow()">بدء الآن</button>
+      <button class="btn btn-primary" style="background:#555" onclick="closeModal()">إغلاق</button>
+    `;
+    document.getElementById('genericModal').style.display = 'flex';
+}
+
+function startSessionNow() {
+    if (activeSession && activeSession.id) {
+        alert(`⚠️ يوجد حصة شغالة بالفعل للمجموعة: ${activeSession.groupName || '---'}\nأنهِ الحصة الحالية أولاً قبل بدء حصة جديدة.`);
+        return;
+    }
+    const groupId = document.getElementById('sessionGroup').value;
+    if (!groupId) return alert('اختر مجموعة');
+    const group = groups.find(g => g.id === groupId);
+    activeSession = {
+        id: 'S-' + getNowMs(),
+        groupId,
+        groupName: group ? group.name : '',
+        startedAt: getNowMs(),
+        date: getTodayDate(),
+        presentStudentIds: [],
+        presenceMethods: {}
+    };
+    const lbl = document.getElementById('groupLabel');
+    if (lbl) lbl.textContent = `📍 ${activeSession.groupName || 'مجموعة'}`;
+    localStorage.setItem('active_session', JSON.stringify(activeSession));
+    syncActiveSessionToFirebase();
+    applyGroupBackground(activeSession.groupId);
+    refreshSessionBanner();
+    enterGroup(groupId);
+    closeModal();
+    draw();
+}
+
+function previewSessionStudents() {
+    const groupId = document.getElementById('sessionGroup').value;
+    const group = groups.find(g => g.id === groupId);
+    if (!groupId) return alert('اختر مجموعة');
+    const list = students.filter(s => s.groupId === groupId);
+    const items = list.map((s, i) => `
+        <div class="log-item">
+            <b>${i + 1}. ${s.name}</b><br>
+            <small>${s.year} | ${s.sPhone || '---'}</small>
+        </div>
+    `).join('');
+    document.getElementById('modalBody').innerHTML = `
+      <h3>طلاب ${group ? group.name : ''}</h3>
+      <input id="sessionFilterName" placeholder="بحث بالاسم" oninput="renderSessionStudentsFiltered('${groupId}')">
+      <input id="sessionFilterYear" placeholder="بحث بالسنة" oninput="renderSessionStudentsFiltered('${groupId}')">
+      <input id="sessionFilterSP" placeholder="بحث بموبايل الطالب" oninput="renderSessionStudentsFiltered('${groupId}')">
+      <input id="sessionFilterPP" placeholder="بحث بموبايل ولي الأمر" oninput="renderSessionStudentsFiltered('${groupId}')">
+      <div id="sessionStudentsList" class="mini-list">${items || '<p>لا يوجد طلاب في المجموعة</p>'}</div>
+      <button class="btn btn-primary" style="background:#2f9e44" onclick="openStartSessionModal()">رجوع</button>
+      <button class="btn btn-primary" style="background:#555" onclick="closeModal()">إغلاق</button>
+    `;
+    document.getElementById('genericModal').style.display = 'flex';
+}
+
+function renderSessionStudentsFiltered(groupId) {
+    const n = (document.getElementById('sessionFilterName').value || '').toLowerCase();
+    const y = (document.getElementById('sessionFilterYear').value || '').toLowerCase();
+    const sp = (document.getElementById('sessionFilterSP').value || '').toLowerCase();
+    const pp = (document.getElementById('sessionFilterPP').value || '').toLowerCase();
+    const list = students
+      .filter(s => s.groupId === groupId)
+      .filter(s =>
+        (s.name || '').toLowerCase().includes(n) &&
+        (s.year || '').toLowerCase().includes(y) &&
+        (s.sPhone || '').toLowerCase().includes(sp) &&
+        (s.pPhone || '').toLowerCase().includes(pp)
+      );
+    document.getElementById('sessionStudentsList').innerHTML = list.map((s, i) => `
+      <div class="log-item"><b>${i + 1}. ${s.name}</b><br><small>${s.year} | ${s.sPhone || '---'}</small><br><small>🏠 ${s.address || '---'}</small></div>
+    `).join('') || '<p>لا يوجد نتائج</p>';
+}
+
+function refreshSessionBanner() {
+    const banner = document.getElementById('sessionBanner');
+    const text = document.getElementById('sessionBannerText');
+    if (!banner || !text) return;
+    if (!activeSession) {
+        banner.style.display = 'none';
+        const lbl = document.getElementById('groupLabel');
+        if (lbl) {
+            if (selectedGroupId) {
+                const g = groups.find(x => x.id === selectedGroupId);
+                lbl.textContent = `📍 ${g?.name || 'مجموعة'} - ${g?.center || ''}`;
+            } else {
+                lbl.textContent = 'الرئيسية والمالية 🏛️';
+            }
+        }
+        applyHomeBackground();
+        return;
+    }
+    banner.style.display = 'flex';
+    text.textContent = `المجموعة: ${activeSession.groupName || '---'} | تاريخ: ${activeSession.date}`;
+    const lbl = document.getElementById('groupLabel');
+    if (lbl) lbl.textContent = `📍 ${activeSession.groupName || 'مجموعة'}`;
+    applyGroupBackground(activeSession.groupId);
+}
+
+function endActiveSession() {
+    if (!activeSession) return;
+    if (!confirm('هل تريد إنهاء الحصة الحالية؟ سيتم تسجيل الغياب تلقائياً.')) return;
+    const now = new Date().toLocaleString('ar-EG');
+    students.forEach((s) => {
+        if (s.groupId !== activeSession.groupId) return;
+        const attended = activeSession.presentStudentIds.includes(s.id);
+        if (!s.attendanceLog) s.attendanceLog = [];
+        const existingEntry = s.attendanceLog.find(x => x.sessionId === activeSession.id);
+        if (existingEntry) {
+            existingEntry.date = activeSession.date;
+            existingEntry.status = attended ? 'present' : 'absent';
+            existingEntry.at = now;
+        } else {
+            s.attendanceLog.push({ date: activeSession.date, status: attended ? 'present' : 'absent', at: now, sessionId: activeSession.id });
+        }
+        save(s);
+    });
+    activeSession = null;
+    localStorage.removeItem('active_session');
+    syncActiveSessionToFirebase();
+    applyHomeBackground();
+    refreshSessionBanner();
+    draw();
+}
+
+function applyHomeBackground() {
+    document.body.style.background = document.body.classList.contains('light-mode')
+      ? 'linear-gradient(135deg, #ffffff 0%, #eef2f7 100%)'
+      : 'linear-gradient(135deg, #0f0c29 0%, #1f1a44 100%)';
+}
+
+function applyGroupBackground(groupId) {
+    const g = groups.find(x => x.id === groupId);
+    const imageUrl = (g?.backgroundImage || g?.bgImage || localStorage.getItem('system_background_image') || '').trim();
+    if (imageUrl) {
+        document.body.style.background = `linear-gradient(rgba(9, 8, 24, 0.45), rgba(9, 8, 24, 0.45)), url("${imageUrl}") center center / cover no-repeat fixed`;
+        return;
+    }
+    applyHomeBackground();
+}
+
+function registerPresentInSession(studentId, method) {
+    if (!activeSession) return { ok: false };
+    ensureActiveSessionShape();
+    if (!Array.isArray(activeSession.presentStudentIds)) activeSession.presentStudentIds = [];
+    if (activeSession.presentStudentIds.includes(studentId)) {
+        return { ok: false, previousMethod: activeSession.presenceMethods[studentId] || null };
+    }
+    activeSession.presentStudentIds.push(studentId);
+    activeSession.presenceMethods[studentId] = method;
+    localStorage.setItem('active_session', JSON.stringify(activeSession));
+    syncActiveSessionToFirebase();
+    updateScannerSessionCount();
+    return { ok: true };
+}
+
+function upsertStudentSessionPresence(student, method) {
+    if (!activeSession) return;
+    student.attendanceLog = student.attendanceLog || [];
+    const now = new Date().toLocaleString('ar-EG');
+    let existing = student.attendanceLog.find(x => x.sessionId === activeSession.id);
+    if (existing && existing.status === 'present') return;
+    const entry = { date: activeSession.date, status: 'present', at: now, sessionId: activeSession.id, source: method };
+    if (existing) Object.assign(existing, entry);
+    else student.attendanceLog.push(entry);
+    student.attendance = student.attendance || [];
+    student.attendance.push(now);
+}
+
+function getMissedSessionsCount(student) {
+    const log = student.attendanceLog || [];
+    return log.filter(x => x.status === 'absent').length;
+}
+
+function getActivePaymentInfo(student) {
+    const logs = (student.paymentLogs || []).slice().sort((a,b)=>Number(b.ts||0)-Number(a.ts||0));
+    const now = getNowMs();
+    for (const p of logs) {
+        const ts = Number(p.ts || 0);
+        if (!ts) continue;
+        let duration = 0;
+        if (p.type === 'شهر') duration = 28 * 24 * 60 * 60 * 1000;
+        if (p.type === 'حصة' || p.type === 'مجاني') duration = 2 * 60 * 60 * 1000;
+        if (duration <= 0) continue;
+        const expiresAt = ts + duration;
+        if (expiresAt > now) {
+            return { ...p, active: true, expiresAt };
+        }
+    }
+    return null;
+}
+
+function normalizePaymentStatus(student) {
+    const active = getActivePaymentInfo(student);
+    student.payment = !!active;
+    if (!active) {
+        student.payDate = null;
+        student.payTimestamp = null;
+        return;
+    }
+    student.payDate = active.date || student.payDate;
+    student.payTimestamp = active.ts || student.payTimestamp;
+    student.paymentType = active.type || student.paymentType;
+}
+
+function getGroupNameById(groupId) {
+    const g = groups.find(x => x.id === groupId);
+    return g ? g.name : '';
+}
+
+function getGroupThemeById(groupId) {
+    const g = groups.find(x => x.id === groupId);
+    return (g && g.theme) ? g.theme : 'var(--primary)';
+}
+
+function openPaymentModal(i) {
+    const s = students[i];
+    if (!s.paymentLogs) s.paymentLogs = [];
+    const suggestedSession = Number(s.sessionFee || 0);
+    const suggestedMonth = Number(s.monthlyFee || 0);
+    const paid = s.paymentLogs.reduce((acc, x) => acc + Number(x.amount || 0), 0);
+    const remain = Math.max(calculateRequiredForStudent(s) - paid, 0);
+    const logs = s.paymentLogs.slice().reverse().map((p, reverseIdx) => {
+        const actualIdx = s.paymentLogs.length - 1 - reverseIdx;
+        return `<div class="log-item" style="display:flex;justify-content:space-between;gap:8px;align-items:center;">
+          <div>💵 المطلوب: ${p.required || 0} | المدفوع: ${p.amount} | الباقي: ${p.remaining || 0} | ${p.type} | ${p.date}</div>
+          <button class="btn" style="background:var(--danger);min-width:38px" title="حذف العملية" onclick="deleteStudentPaymentLog(${i}, ${actualIdx})">✖</button>
+        </div>`;
+    }).join('');
+    document.getElementById('modalBody').innerHTML = `
+      <h3>سجل الدفع - ${s.name}</h3>
+      <div class="log-item" style="font-size:18px"><b>المدفوع:</b> ${paid}</div>
+      <div class="log-item" style="font-size:18px; border-right-color:var(--danger)"><b>المتبقي:</b> <span style="color:var(--danger)">${remain}</span></div>
+      <button class="btn btn-primary" style="background:#364fc7" onclick="pickPaymentType(${i})">اختيار النوع (حصة/شهر/مجاني)</button>
+      <input id="payType" type="hidden" value="حصة">
+      <input id="payRequired" type="number" placeholder="قيمة المطلوب (الحصة/الشهر)">
+      <input id="payAmount" type="number" placeholder="المبلغ المدفوع">
+      <small style="opacity:.8">المقترح: الحصة ${suggestedSession || 0} / الشهر ${suggestedMonth || 0}</small>
+      <button class="btn btn-primary" onclick="savePaymentLog(${i})">حفظ الدفع</button>
+      <button class="btn btn-primary" style="background:var(--whatsapp)" onclick="sendStudentPaymentReportWA(${i})">إرسال تقرير الدفع واتساب</button>
+      <div style="max-height:220px; overflow:auto; margin-top:10px;">${logs || '<p>لا يوجد سجل دفع</p>'}</div>
+      <button class="btn btn-primary" style="background:#555" onclick="closeModal()">إغلاق</button>
+    `;
+    document.getElementById('genericModal').style.display = 'flex';
+}
+
+function setPayType(type) {
+    const sel = document.getElementById('payType');
+    if (!sel) return;
+    sel.value = type;
+    if (type === 'مجاني') {
+        document.getElementById('payRequired').value = 0;
+        document.getElementById('payAmount').value = 0;
+    }
+}
+
+function pickPaymentType(i) {
+    document.getElementById('modalBody').innerHTML = `
+      <h3>اختر نوع الدفع</h3>
+      <div class="pay-grid">
+        <button class="btn" style="background:#3498db" onclick="openPaymentModal(${i}); setTimeout(()=>setPayType('حصة'), 10)">🎫 حصة</button>
+        <button class="btn" style="background:#2ecc71" onclick="openPaymentModal(${i}); setTimeout(()=>setPayType('شهر'), 10)">📅 شهر</button>
+        <button class="btn" style="background:var(--purple)" onclick="openPaymentModal(${i}); setTimeout(()=>setPayType('مجاني'), 10)">🎁 مجاني</button>
+      </div>
+      <button class="btn btn-primary" style="background:#555" onclick="openPaymentModal(${i})">رجوع</button>
+    `;
+}
+
+function sendStudentPaymentReportWA(i) {
+    const s = students[i];
+    const logs = (s.paymentLogs || []).slice(-10);
+    const paid = logs.reduce((a, p) => a + Number(p.amount || 0), 0);
+    let msg = `💳 تقرير دفع الطالب ${s.name}\nالمجموعة: ${s.groupName || '---'}\nآخر عمليات:\n`;
+    logs.forEach((p, idx) => { msg += `${idx+1}) ${p.date} | ${p.type} | المطلوب ${p.required || 0} | المدفوع ${p.amount || 0} | الباقي ${p.remaining || 0}\n`; });
+    msg += `\nإجمالي المدفوع (آخر 10): ${paid}`;
+    const phone = (s.pPhone || '').startsWith('0') ? '2' + s.pPhone : s.pPhone;
+    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
+}
+
+function calculateRequiredForStudent(student) {
+    const m = Number(student.monthlyFee || 0);
+    const sess = Number(student.sessionFee || 0);
+    if (m > 0) return m;
+    if (sess > 0) return sess * Math.max((student.attendance || []).length, 1);
+    return 0;
+}
+
+function getNotebookFinancialStatus(student) {
+    const active = getActivePaymentInfo(student);
+    const paid = (student.paymentLogs || []).reduce((a,p)=>a+Number(p.amount||0),0);
+    const debt = Math.max(calculateRequiredForStudent(student) - paid, 0);
+    const lastThreeTypes = (student.paymentLogs || [])
+      .slice()
+      .sort((a,b)=>Number(b.ts||0)-Number(a.ts||0))
+      .slice(0, 3)
+      .map(p => p.type || '---');
+    const typesHtml = `<div style="margin-top:4px;display:flex;gap:4px;justify-content:center;flex-wrap:wrap;">
+      ${lastThreeTypes.length ? lastThreeTypes.map(t => `<span class="pill" style="font-size:10px;padding:2px 6px;">${t}</span>`).join('') : '<span class="pill" style="font-size:10px;padding:2px 6px;">لا يوجد</span>'}
+    </div>`;
+    if (active) {
+        const leftMs = Math.max(Number(active.expiresAt || 0) - getNowMs(), 0);
+        if (active.type === 'شهر') {
+            const days = Math.ceil(leftMs / (24*60*60*1000));
+            return `<b style="color:var(--success)">مدفوع شهر ✅ (${days} يوم)</b>${typesHtml}`;
+        }
+        if (active.type === 'حصة') {
+            const mins = Math.ceil(leftMs / (60*1000));
+            return `<b style="color:var(--success)">مدفوع حصة ✅ (${mins} دقيقة)</b>${typesHtml}`;
+        }
+        if (active.type === 'مجاني') {
+            const mins = Math.ceil(leftMs / (60*1000));
+            return `<b style="color:var(--info)">مجاني 🎁 (${mins} دقيقة)</b>${typesHtml}`;
+        }
+    }
+    if (debt > 0) return `<b style="color:var(--danger)">مطلوب ${debt}</b>${typesHtml}`;
+    return `<b style="color:#adb5bd">غير نشط</b>${typesHtml}`;
+}
+
+function getNotebookFinancialPlain(s) {
+    normalizePaymentStatus(s);
+    const active = getActivePaymentInfo(s);
+    if (active) {
+        if (active.type === 'شهر') return 'مدفوع شهر';
+        if (active.type === 'حصة') return 'مدفوع حصة';
+        if (active.type === 'مجاني') return 'مجاني';
+    }
+    const paid = (s.paymentLogs || []).reduce((a, p) => a + Number(p.amount || 0), 0);
+    const debt = Math.max(calculateRequiredForStudent(s) - paid, 0);
+    if (debt > 0) return `مستحق ${debt}`;
+    return '—';
+}
+
+function escapeHtmlNotebook(str) {
+    return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function savePaymentLog(i) {
+    const s = students[i];
+    const type = document.getElementById('payType').value;
+    let required = Number(document.getElementById('payRequired').value || 0);
+    let amount = Number(document.getElementById('payAmount').value || 0);
+    if (type === 'مجاني') { required = 0; amount = 0; }
+    if (required <= 0) {
+        required = type === 'شهر' ? Number(s.monthlyFee || 0) : Number(s.sessionFee || 0);
+    }
+    if (amount < 0) return alert('ادخل مبلغ صحيح');
+    const remaining = Math.max(required - amount, 0);
+    s.paymentLogs.push({ id: `PAY-${getNowMs()}-${Math.floor(Math.random() * 100000)}`, type, required, amount, remaining, date: getTodayDate(), ts: getNowMs() });
+    s.payment = true;
+    s.payDate = getTodayDate();
+    s.payTimestamp = getNowMs();
+    s.paymentType = type;
+    if (type === 'شهر' && required > 0) s.monthlyFee = required;
+    if (type === 'حصة' && required > 0) s.sessionFee = required;
+    save(s);
+    openPaymentModal(i);
+    draw();
+}
+
+function deleteStudentPaymentLog(studentIdx, paymentIdx) {
+    const s = students[studentIdx];
+    if (!s || !Array.isArray(s.paymentLogs)) return;
+    const row = s.paymentLogs[paymentIdx];
+    if (!row) return;
+    if (!confirm(`تأكيد حذف عملية الدفع (${row.type || 'عملية'}) للطالب ${s.name}؟`)) return;
+    s.paymentLogs.splice(paymentIdx, 1);
+    normalizePaymentStatus(s);
+    save(s);
+    openPaymentModal(studentIdx);
+    draw();
+}
+
+function updateKPIs() {
+    const today = getTodayDate();
+    const todayCollected = students.reduce((acc, s) => acc + (s.paymentLogs || []).filter(p => p.date === today).reduce((a, p) => a + Number(p.amount || 0), 0), 0);
+    const todayExpenses = (expenses || []).filter(e => e.date === today).reduce((a, e) => a + normalizeNumber(e.amount, 0), 0);
+    const debts = students.filter(s => {
+      normalizePaymentStatus(s);
+      const required = calculateRequiredForStudent(s);
+      const paid = (s.paymentLogs || []).reduce((a,p)=>a+Number(p.amount||0),0);
+      return required - paid > 0;
+    }).length;
+    document.getElementById('kpiTodayCollected').innerText = `${todayCollected - todayExpenses}`;
+    document.getElementById('kpiDebts').innerText = debts;
+    document.getElementById('kpiGroups').innerText = groups.length;
+}
+
+function openFinancialDashboard() {
+    const allLogs = [];
+    students.forEach(s => (s.paymentLogs || []).forEach((p, idx) => allLogs.push({ ...p, studentName: s.name, studentId: s.id, paymentIdx: idx, year: s.year, groupName: s.groupName || '' })));
+    const rows = allLogs.slice().reverse().map(l => `<div class="log-item" style="display:flex;justify-content:space-between;gap:8px;align-items:center;"><div><b>${l.studentName}</b> | ${l.amount} | ${l.type} | ${l.groupName || '---'} | ${l.date}</div><button class="btn" style="background:var(--danger);min-width:38px" title="حذف العملية" onclick="deleteFinancialOperation('${l.studentId}','${l.id || ''}',${l.paymentIdx})">✖</button></div>`).join('');
+    const totalIncome = allLogs.reduce((a, l) => a + normalizeNumber(l.amount, 0), 0);
+    const totalExpenses = (expenses || []).reduce((a, e) => a + normalizeNumber(e.amount, 0), 0);
+    const netProfit = totalIncome - totalExpenses;
+    document.getElementById('modalBody').innerHTML = `
+      <h3>لوحة المالية</h3>
+      <div class="kpi-grid">
+        <div class="kpi-card"><div>${totalIncome}</div><small>إجمالي الإيرادات</small></div>
+        <div class="kpi-card"><div>${totalExpenses}</div><small>إجمالي المصروفات</small></div>
+        <div class="kpi-card"><div style="color:${netProfit >= 0 ? 'var(--success)' : 'var(--danger)'}">${netProfit}</div><small>صافي الربح</small></div>
+      </div>
+      <input id="finDateFrom" type="date">
+      <input id="finDateTo" type="date">
+      <select id="finPreset" onchange="applyFinancePreset(this.value)">
+        <option value="">فلترة سريعة</option>
+        <option value="today">اليوم</option>
+        <option value="yesterday">أمس</option>
+        <option value="week">الأسبوع الحالي</option>
+        <option value="month">الشهر الحالي</option>
+      </select>
+      <select id="finGroupFilter"><option value="">كل المجموعات</option>${groups.map(g => `<option value="${g.name}">${g.name}</option>`).join('')}</select>
+      <select id="finYearFilter">
+        <option value="">كل السنوات</option>
+        <option value="الصف الأول الثانوي">أولى ثانوي</option>
+        <option value="الصف الثاني الثانوي">تانية ثانوي</option>
+        <option value="الصف الثالث الثانوي">تالتة ثانوي</option>
+      </select>
+      <button class="btn btn-primary" onclick="filterFinancialLogs()">تطبيق الفلترة</button>
+      <button class="btn btn-primary" style="background:#8f5b2e" onclick="openExpenseManager()">إدارة المصروفات</button>
+      <button class="btn btn-primary" style="background:var(--whatsapp)" onclick="sendFinancialReportWA()">إرسال تقرير واتساب</button>
+      <div id="finList" class="mini-list">${rows || '<p>لا يوجد سجل مالي</p>'}</div>
+      <button class="btn btn-primary" style="background:#555" onclick="closeModal()">إغلاق</button>
+    `;
+    document.getElementById('genericModal').style.display = 'flex';
+}
+
+function showDebtorsModal() {
+    const debtors = students
+      .map(s => ({ s, remain: Math.max(calculateRequiredForStudent(s) - (s.paymentLogs || []).reduce((a,p)=>a+Number(p.amount||0),0), 0) }))
+      .filter(x => x.remain > 0)
+      .sort((a,b)=>b.remain-a.remain);
+    const rows = debtors.map(x => `
+      <div class="log-item" style="border-right-color:var(--danger);display:flex;justify-content:space-between;align-items:center;">
+        <div><b>${x.s.name}</b><br><small>${x.s.groupName || 'بدون مجموعة'} | ${x.s.pPhone || '---'}</small></div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <b style="color:var(--danger)">${x.remain}</b>
+          <button class="btn" style="background:var(--danger);min-width:38px" title="تأكيد سداد المديونية" onclick="deleteDebtRecord('${x.s.id}')">✖</button>
+        </div>
+      </div>
+    `).join('');
+    document.getElementById('modalBody').innerHTML = `
+      <h3>⚠️ الطلاب عليهم مديونية</h3>
+      <div class="mini-list">${rows || '<p>لا يوجد مديونيات حالياً</p>'}</div>
+      <button class="btn btn-primary" style="background:var(--whatsapp)" onclick="sendDebtorsReportWA()">إرسال واتساب</button>
+      <button class="btn btn-primary" style="background:#555" onclick="closeModal()">إغلاق</button>
+    `;
+    document.getElementById('genericModal').style.display = 'flex';
+}
+
+function sendDebtorsReportWA() {
+    const debtors = students
+      .map(s => ({ s, remain: Math.max(calculateRequiredForStudent(s) - (s.paymentLogs || []).reduce((a,p)=>a+Number(p.amount||0),0), 0) }))
+      .filter(x => x.remain > 0)
+      .sort((a,b)=>b.remain-a.remain)
+      .slice(0, 50);
+    let msg = '⚠️ تقرير المديونيات\n';
+    debtors.forEach((x, i) => { msg += `${i+1}) ${x.s.name} - ${x.remain} - ${x.s.groupName || 'بدون مجموعة'}\n`; });
+    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+}
+
+function applyFinancePreset(preset) {
+    const today = new Date();
+    const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    let from = '', to = '';
+    if (preset === 'today') { from = ymd(today); to = ymd(today); }
+    if (preset === 'yesterday') { const d = new Date(today); d.setDate(d.getDate()-1); from = ymd(d); to = ymd(d); }
+    if (preset === 'week') { const d1 = new Date(today); d1.setDate(d1.getDate() - d1.getDay()); from = ymd(d1); to = ymd(today); }
+    if (preset === 'month') { const d1 = new Date(today.getFullYear(), today.getMonth(), 1); from = ymd(d1); to = ymd(today); }
+    if (from) document.getElementById('finDateFrom').value = from;
+    if (to) document.getElementById('finDateTo').value = to;
+    filterFinancialLogs();
+}
+
+function getFilteredFinancialLogs() {
+    const from = document.getElementById('finDateFrom')?.value || '';
+    const to = document.getElementById('finDateTo')?.value || '';
+    const g = document.getElementById('finGroupFilter')?.value || '';
+    const y = document.getElementById('finYearFilter')?.value || '';
+    const allLogs = [];
+    students.forEach(s => (s.paymentLogs || []).forEach((p, idx) => allLogs.push({ ...p, studentName: s.name, studentId: s.id, paymentIdx: idx, year: s.year, groupName: s.groupName || '' })));
+    const norm = (v) => {
+      if (!v) return '';
+      const s = String(v);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+      if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(s)) {
+        const [y,m,d] = s.split('-');
+        return `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+      }
+      if (s.includes('/')) {
+        const p = s.split('/');
+        if (p.length === 3) return `${p[2]}-${String(p[1]).padStart(2,'0')}-${String(p[0]).padStart(2,'0')}`;
+      }
+      return s;
+    };
+    return allLogs.filter(l => {
+        const ld = norm(l.date);
+        const dateOk = (!from || ld >= from) && (!to || ld <= to);
+        const groupOk = !g || l.groupName === g;
+        const yearOk = !y || l.year === y;
+        return dateOk && groupOk && yearOk;
+    });
+}
+
+function getFilteredExpenses() {
+    const from = document.getElementById('finDateFrom')?.value || '';
+    const to = document.getElementById('finDateTo')?.value || '';
+    const norm = (v) => {
+      if (!v) return '';
+      const s = String(v);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+      if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(s)) {
+        const [y,m,d] = s.split('-');
+        return `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+      }
+      return s;
+    };
+    return (expenses || []).filter(e => {
+      const d = norm(e.date);
+      return (!from || d >= from) && (!to || d <= to);
+    });
+}
+
+function filterFinancialLogs() {
+    const logs = getFilteredFinancialLogs();
+    const ex = getFilteredExpenses();
+    const income = logs.reduce((a, l) => a + normalizeNumber(l.amount, 0), 0);
+    const expenseTotal = ex.reduce((a, e) => a + normalizeNumber(e.amount, 0), 0);
+    const net = income - expenseTotal;
+    const incomeRows = logs.slice().reverse().map(l => `<div class="log-item" style="display:flex;justify-content:space-between;gap:8px;align-items:center;"><div><b>${l.studentName}</b> | ${l.amount} | ${l.type} | ${l.groupName || '---'} | ${l.date}</div><button class="btn" style="background:var(--danger);min-width:38px" title="حذف العملية" onclick="deleteFinancialOperation('${l.studentId}','${l.id || ''}',${l.paymentIdx})">✖</button></div>`).join('') || '<p>لا يوجد إيرادات</p>';
+    const expenseRows = ex.slice().reverse().map(e => `<div class="log-item" style="border-right-color:#8f5b2e;"><b>${e.title || 'مصروف'}</b> | ${e.amount} | ${e.category || 'أخرى'} | ${e.date}</div>`).join('') || '<p>لا يوجد مصروفات</p>';
+    document.getElementById('finList').innerHTML = `
+      <div class="log-item"><b>إيرادات الفترة:</b> ${income} | <b>مصروفات الفترة:</b> ${expenseTotal} | <b style="color:${net>=0?'var(--success)':'var(--danger)'}">الصافي: ${net}</b></div>
+      <h4 style="margin:8px 0">الإيرادات</h4>${incomeRows}
+      <h4 style="margin:8px 0">المصروفات</h4>${expenseRows}
+    `;
+}
+
+function deleteFinancialOperation(studentId, paymentId, paymentIdx) {
+    const s = students.find(x => x.id === studentId);
+    if (!s || !Array.isArray(s.paymentLogs)) return;
+    let idx = -1;
+    if (paymentId) idx = s.paymentLogs.findIndex(x => x.id === paymentId);
+    if (idx === -1) idx = Number(paymentIdx);
+    if (!s.paymentLogs[idx]) return;
+    const op = s.paymentLogs[idx];
+    if (!confirm(`تأكيد حذف العملية المالية للطالب ${s.name} بتاريخ ${op.date || '---'}؟`)) return;
+    s.paymentLogs.splice(idx, 1);
+    normalizePaymentStatus(s);
+    save(s);
+    draw();
+    if (document.getElementById('finList')) filterFinancialLogs();
+}
+
+function deleteDebtRecord(studentId) {
+    const s = students.find(x => x.id === studentId);
+    if (!s) return;
+    const paid = (s.paymentLogs || []).reduce((a,p)=>a+Number(p.amount||0),0);
+    const remain = Math.max(calculateRequiredForStudent(s) - paid, 0);
+    if (remain <= 0) return alert('لا توجد مديونية على هذا الطالب حالياً');
+    if (!confirm(`تأكيد السداد: الطالب ${s.name} عليه ${remain}.\nهل تم تحصيل هذا المبلغ الآن وإغلاق المديونية؟`)) return;
+    if (!Array.isArray(s.paymentLogs)) s.paymentLogs = [];
+    s.paymentLogs.push({
+        id: `PAY-${getNowMs()}-${Math.floor(Math.random() * 100000)}`,
+        type: 'سداد دين',
+        required: remain,
+        amount: remain,
+        remaining: 0,
+        date: getTodayDate(),
+        ts: getNowMs()
+    });
+    s.payment = true;
+    s.payDate = getTodayDate();
+    s.payTimestamp = getNowMs();
+    s.paymentType = 'سداد دين';
+    save(s);
+    draw();
+    showDebtorsModal();
+}
+
+function sendFinancialReportWA() {
+    const logs = getFilteredFinancialLogs();
+    const ex = getFilteredExpenses();
+    const total = logs.reduce((a, l) => a + Number(l.amount || 0), 0);
+    const totalExpenses = ex.reduce((a, e) => a + normalizeNumber(e.amount, 0), 0);
+    const netProfit = total - totalExpenses;
+    const from = document.getElementById('finDateFrom')?.value || '';
+    const to = document.getElementById('finDateTo')?.value || '';
+    const dayNameAr = (ymd) => {
+        if (!ymd) return '';
+        const [yy, mm, dd] = String(ymd).split('-').map(Number);
+        if (!yy || !mm || !dd) return '';
+        const days = ['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+        const d = new Date(yy, mm - 1, dd);
+        return days[d.getDay()] || '';
+    };
+    const rangeText = (() => {
+        if (from && to && from === to) return `${from} (${dayNameAr(from)})`;
+        if (from && to) return `من ${from} (${dayNameAr(from)}) إلى ${to} (${dayNameAr(to)})`;
+        if (from) return `من ${from} (${dayNameAr(from)})`;
+        if (to) return `حتى ${to} (${dayNameAr(to)})`;
+        return `اليوم ${getTodayDate()} (${dayNameAr(toInputDate(getTodayDate()))})`;
+    })();
+    let msg = `📊 تقرير مالي\nالفترة: ${rangeText}\nعدد العمليات: ${logs.length}\nإجمالي الإيرادات: ${total}\nإجمالي المصروفات: ${totalExpenses}\nصافي الربح: ${netProfit}\n\n`;
+    logs.slice(0, 30).forEach((l, idx) => { msg += `${idx + 1}) ${l.studentName} - ${l.amount} - ${l.type} - ${l.date}\n`; });
+    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+}
+
+function openExpenseManager() {
+    const rows = (expenses || []).slice().sort((a,b)=>normalizeNumber(b.ts,0)-normalizeNumber(a.ts,0)).map(e => `
+      <div class="log-item" style="display:flex;justify-content:space-between;align-items:center;border-right:4px solid #8f5b2e;">
+        <div><b>${e.title || 'مصروف'}</b><br><small>${e.category || 'أخرى'} | ${e.date || '---'} | ${normalizeNumber(e.amount,0)}</small><br><small>${e.notes || ''}</small></div>
+        <button class="btn" style="background:var(--danger)" onclick="deleteExpense('${e.id}')">حذف</button>
+      </div>
+    `).join('');
+    document.getElementById('modalBody').innerHTML = `
+      <h3>💸 إدارة المصروفات</h3>
+      <input id="expTitle" placeholder="عنوان المصروف (مثال: إيجار القاعة)">
+      <input id="expAmount" type="number" placeholder="المبلغ">
+      <select id="expCategory">
+        <option value="إيجار">إيجار</option>
+        <option value="كهرباء">كهرباء</option>
+        <option value="مرتبات">مرتبات</option>
+        <option value="تصوير">تصوير</option>
+        <option value="صيانة">صيانة</option>
+        <option value="أخرى">أخرى</option>
+      </select>
+      <input id="expDate" type="date">
+      <input id="expNotes" placeholder="ملاحظة اختيارية">
+      <button class="btn btn-primary" style="background:#8f5b2e" onclick="saveExpense()">حفظ المصروف</button>
+      <div class="mini-list" style="margin-top:10px">${rows || '<p>لا يوجد مصروفات</p>'}</div>
+      <button class="btn btn-primary" style="background:#495057" onclick="openFinancialDashboard()">رجوع للمالية</button>
+      <button class="btn btn-primary" style="background:#555" onclick="closeModal()">إغلاق</button>
+    `;
+    const expDate = document.getElementById('expDate');
+    if (expDate) expDate.value = toInputDate(getTodayDate());
+    document.getElementById('genericModal').style.display = 'flex';
+}
+
+function toInputDate(v) {
+    const p = String(v || '').split('-');
+    if (p.length !== 3) return '';
+    return `${p[0]}-${String(p[1]).padStart(2,'0')}-${String(p[2]).padStart(2,'0')}`;
+}
+
+function fromInputDate(v) {
+    if (!v) return getTodayDate();
+    const p = String(v).split('-');
+    if (p.length !== 3) return getTodayDate();
+    return `${p[0]}-${Number(p[1])}-${Number(p[2])}`;
+}
+
+function saveExpense() {
+    const title = (document.getElementById('expTitle')?.value || '').trim();
+    const amount = normalizeNumber(document.getElementById('expAmount')?.value || 0, 0);
+    const category = document.getElementById('expCategory')?.value || 'أخرى';
+    const date = fromInputDate(document.getElementById('expDate')?.value || '');
+    const notes = (document.getElementById('expNotes')?.value || '').trim();
+    if (!title) return alert('اكتب عنوان المصروف');
+    if (amount <= 0) return alert('اكتب مبلغ صحيح');
+    const exp = { id: `EXP-${getNowMs()}`, title, amount, category, date, notes, ts: getNowMs() };
+    expenses.push(exp);
+    localStorage.setItem('center_expenses_v1', JSON.stringify(expenses));
+    if (navigator.onLine) {
+        expensesRef.doc(exp.id).set(exp, { merge: true }).catch(() => enqueueSync({ type: 'upsertExpense', id: exp.id, payload: exp, ts: getNowMs() }));
+    } else {
+        enqueueSync({ type: 'upsertExpense', id: exp.id, payload: exp, ts: getNowMs() });
+    }
+    updateKPIs();
+    openExpenseManager();
+}
+
+function deleteExpense(id) {
+    if (!confirm('تأكيد حذف المصروف؟')) return;
+    purgeOfflineQueueForExpenseId(id);
+    expenses = expenses.filter(e => e.id !== id);
+    localStorage.setItem('center_expenses_v1', JSON.stringify(expenses));
+    if (navigator.onLine) {
+        expensesRef.doc(id).delete().catch(() => enqueueSync({ type: 'deleteExpense', id, ts: getNowMs() }));
+    } else {
+        enqueueSync({ type: 'deleteExpense', id, ts: getNowMs() });
+    }
+    updateKPIs();
+    openExpenseManager();
+}
+
+function openGroupNotebook(forcedGroupId) {
+    const gid = forcedGroupId || activeSession?.groupId || groups[0]?.id || '';
+    const selected = groups.find(g => g.id === gid);
+    const absent = students.filter(s => s.groupId === gid && getMissedSessionsCount(s) > 0).length;
+    const paid = students.filter(s => s.groupId === gid && s.payment).length;
+    const total = students.filter(s => s.groupId === gid).length;
+    document.getElementById('modalBody').innerHTML = `
+      <h3>دفتر المجموعة</h3>
+      <select id="notebookGroup" onchange="openGroupNotebook(this.value)">${groups.map(g => `<option value="${g.id}" ${g.id === gid ? 'selected' : ''}>${g.name}</option>`).join('')}</select>
+      <div class="log-item"><b>المجموعة:</b> ${selected?.name || '---'}</div>
+      <div class="log-item"><b>إجمالي الطلاب:</b> ${total}</div>
+      <div class="log-item"><b>الدافعين:</b> ${paid}</div>
+      <div class="log-item"><b>لديهم غياب:</b> ${absent}</div>
+      <div class="glass-box" style="padding:12px; margin:10px 0;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;align-items:end;">
+          <div>
+            <small style="display:block;opacity:.8;margin-bottom:4px;">عدد الطلاب في الصفحة</small>
+            <select id="notebookPageSize" onchange="changeNotebookPageSize()">
+              <option value="20">20</option>
+              <option value="30" selected>30</option>
+              <option value="50">50</option>
+              <option value="100">100</option>
+              <option value="100000">الكل</option>
+            </select>
+          </div>
+          <div>
+            <small style="display:block;opacity:.8;margin-bottom:4px;">انتقل للصفحة</small>
+            <select id="notebookPageSelect" onchange="jumpNotebookPage(this.value)"></select>
+          </div>
+          <div id="notebookPageMeta" class="log-item" style="margin:0; min-height:48px; display:flex; align-items:center; justify-content:center; text-align:center;"></div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:10px;">
+          <button class="btn" style="background:#495057" onclick="changeNotebookPage(-1)">⬅️ السابق</button>
+          <button class="btn" style="background:#495057" onclick="changeNotebookPage(1)">➡️ التالي</button>
+          <button class="btn" style="background:#343a40;" onclick="printGroupNotebookPage('page')">🖨️ طباعة الصفحة الحالية</button>
+          <button class="btn" style="background:#212529;" onclick="printGroupNotebookPage('all')">🖨️ طباعة كل الطلاب</button>
+        </div>
+      </div>
+      <div style="overflow-x:auto; background:rgba(255,255,255,0.02); border-radius:15px; margin:10px 0;">
+        <table style="min-width:780px; font-size:13px;">
+          <thead><tr>
+            <th style="position:sticky; right:0; background:#161625; z-index:10;">الطالب</th>
+            <th>آخر 3 حصص</th>
+            <th>آخر 3 امتحانات</th>
+            <th>آخر 3 واجبات</th>
+            <th>آخر 3 دفعات</th>
+            <th>الحالة المالية</th>
+            <th>النقط</th>
+          </tr></thead>
+          <tbody id="groupNotebookTableBody"></tbody>
+        </table>
+      </div>
+      <textarea id="groupNoteText" style="width:100%;min-height:90px;background:rgba(0,0,0,0.1);color:var(--text);border:1px solid rgba(128,128,128,0.2);border-radius:10px;padding:10px;" placeholder="ملاحظات المجموعة..."></textarea>
+      <button class="btn btn-primary" onclick="saveGroupNote()">حفظ ملاحظة</button>
+      <button class="btn btn-primary" style="background:var(--whatsapp)" onclick="sendGroupNotebookWA()">إرسال ملخص للمدرس</button>
+      <button class="btn btn-primary" style="background:linear-gradient(135deg,#3b5bdb,#7c3aed); box-shadow:0 10px 24px rgba(59,91,219,.35);" onclick="downloadGroupNotebookFile()">⬇️ تحميل الملف PDF</button>
+      <div id="groupNotesList" class="mini-list"></div>
+      <button class="btn btn-primary" style="background:#555" onclick="closeModal()">إغلاق</button>
+    `;
+    document.getElementById('genericModal').style.display = 'flex';
+    const modal = document.querySelector('#genericModal .modal-content');
+    if (modal) modal.style.maxWidth = "95%";
+    document.getElementById('notebookGroup').value = gid;
+    renderGroupNotes(gid);
+    initGroupNotebookPaging(gid);
+}
+
+function getGroupNotebookRows(list, startIndex = 0) {
+    return list.map((s, idx) => {
+        normalizePaymentStatus(s);
+        const lastAtt = (s.attendanceLog || []).slice(-3).map(a => a.status === 'present' ? '✔' : '✖').join(' ') || '---';
+        const lastEx = (s.exams || []).slice(-3).map(e => `[${e.score}/${e.total}]`).join(' | ') || 'لا يوجد';
+        const lastHw = (s.homeworks || []).slice(-3).map(h => h.rank).join(' | ') || 'لا يوجد';
+        const lastPayStr = (s.paymentLogs || []).slice().sort((a,b)=>Number(b.ts||0)-Number(a.ts||0)).slice(0,3).map(p => p.type || '—').join(' | ') || '—';
+        const status = getNotebookFinancialStatus(s);
+        const points = calculatePoints(s).total;
+        return `
+          <tr>
+            <td style="position:sticky; right:0; background:#1a1a2e; text-align:right; font-weight:bold; white-space:nowrap; border-left:1px solid #444;">${startIndex + idx + 1}. ${s.name}</td>
+            <td>${lastAtt}</td>
+            <td style="font-size:11px;">${lastEx}</td>
+            <td style="font-size:11px;">${lastHw}</td>
+            <td style="font-size:11px;">${lastPayStr}</td>
+            <td>${status}</td>
+            <td style="font-weight:700;color:var(--success)">${points}</td>
+          </tr>
+        `;
+    }).join('');
+}
+
+function initGroupNotebookPaging(gid) {
+    const defaultSize = Number(localStorage.getItem('group_notebook_page_size') || '30');
+    localStorage.setItem('group_notebook_page_size', String(defaultSize));
+    localStorage.setItem('group_notebook_page', '1');
+    const sizeEl = document.getElementById('notebookPageSize');
+    if (sizeEl) sizeEl.value = String(defaultSize);
+    renderGroupNotebookPage(gid);
+}
+
+function renderGroupNotebookPage(gid) {
+    const list = students.filter(s => s.groupId === gid);
+    const pageSize = Math.max(1, Number(localStorage.getItem('group_notebook_page_size') || '30'));
+    const pageCount = Math.max(1, Math.ceil(list.length / pageSize));
+    let currentPage = Math.max(1, Number(localStorage.getItem('group_notebook_page') || '1'));
+    if (currentPage > pageCount) currentPage = pageCount;
+    localStorage.setItem('group_notebook_page', String(currentPage));
+    const start = (currentPage - 1) * pageSize;
+    const visible = pageSize >= 100000 ? list : list.slice(start, start + pageSize);
+    const body = document.getElementById('groupNotebookTableBody');
+    if (body) body.innerHTML = getGroupNotebookRows(visible, start) || '<tr><td colspan="7" style="text-align:center;">لا يوجد طلاب</td></tr>';
+    const meta = document.getElementById('notebookPageMeta');
+    if (meta) {
+        const from = list.length ? start + 1 : 0;
+        const to = list.length ? start + visible.length : 0;
+        meta.textContent = `عرض ${from} - ${to} من إجمالي ${list.length} طالب | صفحة ${currentPage} / ${pageCount}`;
+    }
+    const pageSel = document.getElementById('notebookPageSelect');
+    if (pageSel) {
+        let opts = '';
+        for (let i = 1; i <= pageCount; i++) opts += `<option value="${i}" ${i === currentPage ? 'selected' : ''}>الصفحة ${i}</option>`;
+        pageSel.innerHTML = opts;
+        pageSel.value = String(currentPage);
+    }
+}
+
+function changeNotebookPage(delta) {
+    const gid = document.getElementById('notebookGroup')?.value || '';
+    if (!gid) return;
+    const next = Math.max(1, Number(localStorage.getItem('group_notebook_page') || '1') + Number(delta || 0));
+    localStorage.setItem('group_notebook_page', String(next));
+    renderGroupNotebookPage(gid);
+}
+
+function jumpNotebookPage(page) {
+    const gid = document.getElementById('notebookGroup')?.value || '';
+    if (!gid) return;
+    localStorage.setItem('group_notebook_page', String(Math.max(1, Number(page || 1))));
+    renderGroupNotebookPage(gid);
+}
+
+function changeNotebookPageSize() {
+    const gid = document.getElementById('notebookGroup')?.value || '';
+    const size = Number(document.getElementById('notebookPageSize')?.value || '30');
+    localStorage.setItem('group_notebook_page_size', String(size));
+    localStorage.setItem('group_notebook_page', '1');
+    if (gid) renderGroupNotebookPage(gid);
+}
+
+function downloadGroupNotebookFile() {
+    const gid = document.getElementById('notebookGroup')?.value || '';
+    const g = groups.find(x => x.id === gid);
+    const list = students.filter(s => s.groupId === gid);
+    const rows = list.map((s, idx) => {
+        normalizePaymentStatus(s);
+        const p = calculatePoints(s);
+        const att = (s.attendanceLog || []).slice(-3).map(a => a.status === 'present' ? 'حضور' : 'غياب').join(' | ') || '---';
+        const ex = (s.exams || []).slice(-3).map(e => `${e.score}/${e.total}`).join(' | ') || '---';
+        const hw = (s.homeworks || []).slice(-3).map(h => h.rank).join(' | ') || '---';
+        const lastPayTypes = (s.paymentLogs || []).slice().sort((a,b)=>Number(b.ts||0)-Number(a.ts||0)).slice(0,3).map(x => x.type || '---').join(' | ') || '---';
+        const fin = getNotebookFinancialPlain(s);
+        const nm = escapeHtmlNotebook(s.name);
+        return `<tr>
+          <td style="border:1px solid #222;padding:8px;text-align:center;color:#111;font-size:13px;">${idx + 1}</td>
+          <td style="border:1px solid #222;padding:8px;text-align:right;color:#111;font-size:13px;font-weight:700;">${nm}</td>
+          <td style="border:1px solid #222;padding:8px;text-align:center;color:#111;font-size:12px;">${att}</td>
+          <td style="border:1px solid #222;padding:8px;text-align:center;color:#111;font-size:12px;">${ex}</td>
+          <td style="border:1px solid #222;padding:8px;text-align:center;color:#111;font-size:12px;">${hw}</td>
+          <td style="border:1px solid #222;padding:8px;text-align:center;color:#111;font-size:12px;">${lastPayTypes}</td>
+          <td style="border:1px solid #222;padding:8px;text-align:center;color:#111;font-size:12px;">${fin}</td>
+          <td style="border:1px solid #222;padding:8px;text-align:center;color:#111;font-size:13px;">${p.total}</td>
+        </tr>`;
+    }).join('');
+    const wrapper = document.createElement('div');
+    wrapper.setAttribute('lang', 'ar');
+    wrapper.setAttribute('dir', 'rtl');
+    wrapper.style.padding = '14px';
+    wrapper.style.direction = 'rtl';
+    wrapper.style.background = '#ffffff';
+    wrapper.style.color = '#111111';
+    wrapper.style.fontFamily = "'Segoe UI', Tahoma, Arial, sans-serif";
+    wrapper.innerHTML = `
+      <h2 style="margin:0 0 8px;color:#111;font-size:18px;">دفتر المجموعة — ${escapeHtmlNotebook(g?.name || '---')}</h2>
+      <div style="margin-bottom:10px;color:#333;font-size:13px;">التاريخ: ${getTodayDate()} | عدد الطلاب: ${list.length}</div>
+      <table style="width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px;">
+        <thead><tr>
+          <th style="border:1px solid #222;padding:8px;background:#eaeaea;color:#111;width:34px;">#</th>
+          <th style="border:1px solid #222;padding:8px;background:#eaeaea;color:#111;">الطالب</th>
+          <th style="border:1px solid #222;padding:8px;background:#eaeaea;color:#111;">آخر 3 حصص</th>
+          <th style="border:1px solid #222;padding:8px;background:#eaeaea;color:#111;">آخر 3 امتحانات</th>
+          <th style="border:1px solid #222;padding:8px;background:#eaeaea;color:#111;">آخر 3 واجبات</th>
+          <th style="border:1px solid #222;padding:8px;background:#eaeaea;color:#111;">آخر 3 أنواع دفع</th>
+          <th style="border:1px solid #222;padding:8px;background:#eaeaea;color:#111;">ملخص مالي</th>
+          <th style="border:1px solid #222;padding:8px;background:#eaeaea;color:#111;width:52px;">النقاط</th>
+        </tr></thead>
+        <tbody>${rows || '<tr><td colspan="8" style="border:1px solid #bbb;padding:8px;text-align:center;">لا يوجد طلاب</td></tr>'}</tbody>
+      </table>
+    `;
+    document.body.appendChild(wrapper);
+    const filename = `دفتر-المجموعة-${(g?.name || 'group').replace(/\s+/g, '-')}.pdf`;
+    html2pdf().set({
+        margin: 8,
+        filename,
+        html2canvas: {
+            scale: 2,
+            useCORS: true,
+            logging: false,
+            letterRendering: true,
+            scrollY: 0,
+            scrollX: 0,
+            backgroundColor: '#ffffff'
+        },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' },
+        pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+    }).from(wrapper).save().then(() => {
+        wrapper.remove();
+    }).catch(() => {
+        wrapper.remove();
+        alert('حدث خطأ أثناء توليد ملف PDF — جرّب زر الطباعة.');
+    });
+}
+
+function printGroupNotebookPage(mode = 'all') {
+    const gid = document.getElementById('notebookGroup')?.value || '';
+    const g = groups.find(x => x.id === gid);
+    const allList = students.filter(s => s.groupId === gid);
+    const pageSize = Math.max(1, Number(localStorage.getItem('group_notebook_page_size') || '30'));
+    const currentPage = Math.max(1, Number(localStorage.getItem('group_notebook_page') || '1'));
+    const start = (currentPage - 1) * pageSize;
+    const list = mode === 'page' && pageSize < 100000 ? allList.slice(start, start + pageSize) : allList;
+    const rows = list.map((s, idx) => {
+        normalizePaymentStatus(s);
+        const p = calculatePoints(s);
+        const att = (s.attendanceLog || []).slice(-3).map(a => a.status === 'present' ? 'حضور' : 'غياب').join(' | ') || '---';
+        const ex = (s.exams || []).slice(-3).map(e => `${e.score}/${e.total}`).join(' | ') || '---';
+        const hw = (s.homeworks || []).slice(-3).map(h => h.rank).join(' | ') || '---';
+        const lastPayTypes = (s.paymentLogs || []).slice().sort((a,b)=>Number(b.ts||0)-Number(a.ts||0)).slice(0,3).map(x => x.type || '—').join(' | ') || '—';
+        const fin = getNotebookFinancialPlain(s);
+        return `<tr>
+          <td style="border:1px solid #333;padding:6px;text-align:center;">${idx + 1}</td>
+          <td style="border:1px solid #333;padding:6px;text-align:right;font-weight:bold;">${escapeHtmlNotebook(s.name)}</td>
+          <td style="border:1px solid #333;padding:6px;text-align:center;font-size:11px;">${att}</td>
+          <td style="border:1px solid #333;padding:6px;text-align:center;font-size:11px;">${ex}</td>
+          <td style="border:1px solid #333;padding:6px;text-align:center;font-size:11px;">${hw}</td>
+          <td style="border:1px solid #333;padding:6px;text-align:center;font-size:11px;">${lastPayTypes}</td>
+          <td style="border:1px solid #333;padding:6px;text-align:center;font-size:11px;">${fin}</td>
+          <td style="border:1px solid #333;padding:6px;text-align:center;">${p.total}</td>
+        </tr>`;
+    }).join('');
+    const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>دفتر ${escapeHtmlNotebook(g?.name || '')}</title>
+      <style>
+        body { font-family: 'Segoe UI', Tahoma, Arial, sans-serif; padding: 16px; color: #111; }
+        h1 { font-size: 18px; margin: 0 0 10px; }
+        table { width: 100%; border-collapse: collapse; font-size: 12px; }
+        th, td { border: 1px solid #333; padding: 6px; }
+        th { background: #eee; }
+        @media print { body { padding: 8px; } }
+      </style></head><body>
+      <h1>دفتر المجموعة — ${escapeHtmlNotebook(g?.name || '---')}</h1>
+      <p style="margin:0 0 12px;font-size:13px;">التاريخ: ${getTodayDate()} | عدد الطلاب: ${list.length}${mode === 'page' && pageSize < 100000 ? ` | الصفحة الحالية: ${currentPage}` : ''}</p>
+      <table><thead><tr>
+        <th>#</th><th>الطالب</th><th>آخر 3 حصص</th><th>آخر 3 امتحانات</th><th>آخر 3 واجبات</th><th>آخر 3 دفعات</th><th>ملخص مالي</th><th>النقاط</th>
+      </tr></thead><tbody>${rows || '<tr><td colspan="8" style="text-align:center;">لا يوجد طلاب</td></tr>'}</tbody></table>
+      <script>window.onload=function(){window.focus();window.print();}<\/script>
+    </body></html>`;
+    const w = window.open('', '_blank');
+    if (!w) return alert('المتصفح منع النافذة المنبثقة — اسمح بالنوافذ المنبثقة ثم أعد المحاولة.');
+    w.document.open();
+    w.document.write(html);
+    w.document.close();
+}
+
+function saveGroupNote() {
+    const gid = document.getElementById('notebookGroup').value;
+    const txt = (document.getElementById('groupNoteText').value || '').trim();
+    if (!txt) return;
+    const notes = JSON.parse(localStorage.getItem('group_notes') || '{}');
+    if (!notes[gid]) notes[gid] = [];
+    notes[gid].push({ text: txt, date: getTodayDate(), ts: getNowMs() });
+    localStorage.setItem('group_notes', JSON.stringify(notes));
+    document.getElementById('groupNoteText').value = '';
+    renderGroupNotes(gid);
+}
+
+function renderGroupNotes(gid) {
+    const notes = JSON.parse(localStorage.getItem('group_notes') || '{}');
+    const items = (notes[gid] || []).slice().reverse().map(n => `<div class="log-item">${n.text}<br><small>${n.date}</small></div>`).join('');
+    document.getElementById('groupNotesList').innerHTML = items || '<p>لا يوجد ملاحظات</p>';
+}
+
+function sendGroupNotebookWA() {
+    const gid = document.getElementById('notebookGroup').value;
+    const g = groups.find(x => x.id === gid);
+    const notes = JSON.parse(localStorage.getItem('group_notes') || '{}');
+    const total = students.filter(s => s.groupId === gid).length;
+    const paid = students.filter(s => s.groupId === gid && s.payment).length;
+    const absentNames = students.filter(s => s.groupId === gid && getMissedSessionsCount(s) >= 2).map(s => s.name).slice(0, 20);
+    let msg = `📒 ملخص مجموعة ${g?.name || ''}\nإجمالي الطلاب: ${total}\nالدافعين: ${paid}\n\n⚠️ إنذارات غياب:\n${absentNames.join('\n') || 'لا يوجد'}\n\n🗒️ آخر الملاحظات:\n`;
+    (notes[gid] || []).slice(-5).forEach((n, i) => { msg += `${i + 1}) ${n.text} - ${n.date}\n`; });
+    const raw = (g?.teacherPhone || '').trim() || DEFAULT_TEACHER_PHONE;
+    const phone = raw.startsWith('0') ? '2' + raw : raw;
+    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
+}
+
+function openReadonlyRecords() {
+    document.getElementById('modalBody').innerHTML = `
+      <h3>عرض السجلات (قراءة فقط)</h3>
+      <input id="recordsSearch" placeholder="بحث بالاسم/المجموعة/موبايل الطالب/ولي الأمر" oninput="renderReadonlyRecordsList()">
+      <div id="recordsSearchMeta" style="font-size:12px;margin:8px 0;opacity:0.9;"></div>
+      <div id="readonlyRecordsList" class="mini-list"></div>
+      <button class="btn btn-primary" style="background:#555" onclick="closeModal()">إغلاق</button>
+    `;
+    renderReadonlyRecordsList();
+    document.getElementById('genericModal').style.display = 'flex';
+    const modal = document.querySelector('#genericModal .modal-content');
+    if (modal) modal.style.maxWidth = "95%";
+}
+
+function renderReadonlyRecordsList() {
+    const q = (document.getElementById('recordsSearch')?.value || '').toLowerCase();
+    const matched = students.filter(s =>
+        (s.name || '').toLowerCase().includes(q) ||
+        (s.groupName || '').toLowerCase().includes(q) ||
+        (s.sPhone || '').toLowerCase().includes(q) ||
+        (s.pPhone || '').toLowerCase().includes(q)
+      );
+    const rows = matched
+      .map((s) => {
+        const realIdx = students.findIndex(x => x.id === s.id);
+        const dispY = getStudentAcademicYear(s) || 'غير محدد';
+        return `<div class="log-item"><b>${s.name}</b> - ${dispY}<br><small>المجموعة: ${s.groupName || 'بدون مجموعة'} | 📱 ${s.sPhone || '---'} | 👨‍👩‍👦 ${s.pPhone || '---'}</small><br><button class="btn" style="background:#495057;margin-top:6px" onclick="openReadonlyStudent(${realIdx})">عرض السجل</button></div>`;
+      }).join('');
+    const meta = document.getElementById('recordsSearchMeta');
+    if (meta) {
+        if (!q.trim()) meta.textContent = '';
+        else meta.textContent = matched.length ? `تم العثور على ${matched.length} طالب مطابق.` : 'لا توجد نتائج مطابقة للبحث.';
+    }
+    document.getElementById('readonlyRecordsList').innerHTML = rows || '<p>لا يوجد نتائج</p>';
+}
+
+function openReadonlyStudent(i) {
+    const s = students[i];
+    const att = (s.attendanceLog || []).map((a, idx) => `<div class="log-item">📅 ${a.date} - ${a.status} <span style="float:left;color:var(--danger);cursor:pointer" onclick="deleteReadonlyEntry(${i},'attendanceLog',${idx})">حذف</span></div>`).join('');
+    const hw = (s.homeworks || []).map((h, idx) => `<div class="log-item">📚 ${h.rank} - ${h.date} <span style="float:left;color:var(--danger);cursor:pointer" onclick="deleteReadonlyEntry(${i},'homeworks',${idx})">حذف</span></div>`).join('');
+    const ex = (s.exams || []).map((e, idx) => `<div class="log-item">📝 ${e.title}: ${e.score}/${e.total} - ${e.date} <span style="float:left;color:var(--danger);cursor:pointer" onclick="deleteReadonlyEntry(${i},'exams',${idx})">حذف</span></div>`).join('');
+    document.getElementById('modalBody').innerHTML = `
+      <h3>سجل ${s.name}</h3>
+      <h4>الحضور</h4><div class="mini-list">${att || '<p>لا يوجد</p>'}</div>
+      <h4 style="margin-top:8px">الواجبات</h4><div class="mini-list">${hw || '<p>لا يوجد</p>'}</div>
+      <h4 style="margin-top:8px">الامتحانات</h4><div class="mini-list">${ex || '<p>لا يوجد</p>'}</div>
+      <button class="btn btn-primary" style="background:#555" onclick="openReadonlyRecords()">رجوع</button>
+    `;
+    document.getElementById('genericModal').style.display = 'flex';
+}
+
+function deleteReadonlyEntry(studentIdx, listKey, idx) {
+    if (!confirm('تأكيد الحذف؟')) return;
+    students[studentIdx][listKey].splice(idx, 1);
+    save(students[studentIdx]);
+    openReadonlyStudent(studentIdx);
+    draw();
+}
+
+function openAllStudentsHub() {
+    const total = students.length;
+    allStudentsHubPage = 1;
+    document.getElementById('modalBody').innerHTML = `
+      <div class="all-students-modal">
+      <h3>كل الطلاب</h3>
+      <div style="display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:8px;">
+        <div class="log-item"><b>إجمالي الطلاب:</b> ${total}</div>
+      </div>
+      <input id="allFName" placeholder="بحث بالاسم" oninput="resetAllStudentsHubPagination()">
+      <select id="allFYear" oninput="resetAllStudentsHubPagination()" onchange="resetAllStudentsHubPagination()">
+        <option value="">كل السنوات</option>
+        <option value="الصف الأول الثانوي">أولى ثانوي</option>
+        <option value="الصف الثاني الثانوي">تانية ثانوي</option>
+        <option value="الصف الثالث الثانوي">تالتة ثانوي</option>
+      </select>
+      <input id="allFSP" placeholder="موبايل الطالب" oninput="resetAllStudentsHubPagination()">
+      <input id="allFPP" placeholder="موبايل ولي الأمر" oninput="resetAllStudentsHubPagination()">
+      <div id="allStudentsSearchMeta" style="font-size:12px;margin:8px 0;opacity:0.92;"></div>
+      <div id="allStudentsHubList" class="mini-list"></div>
+      <button id="allStudentsLoadMoreBtn" class="btn btn-primary" style="display:none;background:#3b5bdb" onclick="loadMoreAllStudentsHub()">تحميل 50 طالب إضافي</button>
+      <button class="btn btn-primary" style="background:var(--whatsapp)" onclick="sendAllStudentsQuickReportWA()">إرسال تقرير سريع واتساب</button>
+      <button class="btn btn-primary" style="background:#555" onclick="closeModal()">إغلاق</button>
+      </div>
+    `;
+    renderAllStudentsHub();
+    document.getElementById('genericModal').style.display = 'flex';
+}
+
+function resetAllStudentsHubPagination() {
+    allStudentsHubPage = 1;
+    renderAllStudentsHub();
+}
+
+function loadMoreAllStudentsHub() {
+    allStudentsHubPage += 1;
+    renderAllStudentsHub();
+}
+
+function sendAllStudentsQuickReportWA() {
+    const n = (document.getElementById('allFName')?.value || '').toLowerCase();
+    const y = document.getElementById('allFYear')?.value || '';
+    const sp = (document.getElementById('allFSP')?.value || '').toLowerCase();
+    const pp = (document.getElementById('allFPP')?.value || '').toLowerCase();
+    const list = students.filter(s =>
+      (s.name || '').toLowerCase().includes(n) &&
+      studentMatchesYearFilter(s, y) &&
+      (s.sPhone || '').toLowerCase().includes(sp) &&
+      (s.pPhone || '').toLowerCase().includes(pp)
+    ).slice(0, 40);
+    let msg = `📚 تقرير الطلاب (نتائج البحث)\nالعدد: ${list.length}\n\n`;
+    list.forEach((s, i) => { msg += `${i+1}) ${s.name} | ${s.year} | ${s.groupName || 'بدون مجموعة'}\n`; });
+    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+}
+
+function renderAllStudentsHub() {
+    const n = (document.getElementById('allFName')?.value || '').toLowerCase();
+    const y = document.getElementById('allFYear')?.value || '';
+    const sp = (document.getElementById('allFSP')?.value || '').toLowerCase();
+    const pp = (document.getElementById('allFPP')?.value || '').toLowerCase();
+    const filtered = students
+      .filter(s =>
+        (s.name || '').toLowerCase().includes(n) &&
+        studentMatchesYearFilter(s, y) &&
+        (s.sPhone || '').toLowerCase().includes(sp) &&
+        (s.pPhone || '').toLowerCase().includes(pp)
+      );
+    const maxItems = allStudentsHubPage * ALL_STUDENTS_PAGE_SIZE;
+    const visible = filtered.slice(0, maxItems);
+    const metaEl = document.getElementById('allStudentsSearchMeta');
+    if (metaEl) {
+        const active = !!(n || y || sp || pp);
+        metaEl.textContent = active
+            ? (filtered.length ? `عرض ${visible.length} من ${filtered.length} طالب مطابق.` : 'لا توجد نتائج مطابقة للبحث.')
+            : `إجمالي المتاح بعد الفلاتر: ${filtered.length} طالب (اضغط تحميل المزيد إن وُجد).`;
+    }
+    const rows = visible
+      .map((s, i) => {
+        const realIdx = students.findIndex(x => x.id === s.id);
+        const dispY = getStudentAcademicYear(s) || '---';
+        return `<div class="log-item all-student-card" style="border-right:4px solid ${getGroupThemeById(s.groupId)}">
+          <b>${s.name}</b><br>
+          <small>🎓 ${dispY} | 👥 ${s.groupName || 'بدون مجموعة'}</small><br>
+          <small>📱 ${s.sPhone || '---'} | 👨‍👩‍👦 ${s.pPhone || '---'}</small><br>
+          <small>🏠 ${s.address || '---'}</small>
+          <div class="all-student-actions">
+            <button class="btn" style="background:#5f3dc4" onclick="changeStudentGroup(${realIdx})">تغيير مجموعة</button>
+            <button class="btn" style="background:var(--primary)" onclick="openReadonlyStudent(${realIdx})">السجل</button>
+            <button class="btn" style="background:#444" onclick="openPaymentModal(${realIdx})">الدفع</button>
+            <button class="btn" style="background:var(--info)" onclick="prepareQR(${realIdx})">QR</button>
+            <button class="btn" style="background:var(--danger)" onclick="del(${realIdx})">حذف</button>
+          </div>                
+        </div>`;
+      }).join('');
+    document.getElementById('allStudentsHubList').innerHTML = rows ? rows : '<p>لا يوجد نتائج</p>';
+    const loadBtn = document.getElementById('allStudentsLoadMoreBtn');
+    if (loadBtn) loadBtn.style.display = filtered.length > visible.length ? 'inline-flex' : 'none';
+}
+
+function changeStudentGroup(i) {
+    const opts = groups.map(g => `<option value="${g.id}" ${students[i].groupId === g.id ? 'selected' : ''}>${g.name}</option>`).join('');
+    document.getElementById('modalBody').innerHTML = `
+      <h3>تغيير مجموعة الطالب</h3>
+      <p><b>${students[i].name}</b></p>
+      <select id="changeGroupSelect">${opts}</select>
+      <button class="btn btn-primary" onclick="confirmChangeStudentGroup(${i})">حفظ</button>
+      <button class="btn btn-primary" style="background:#555" onclick="closeModal()">إغلاق</button>
+    `;
+    document.getElementById('genericModal').style.display = 'flex';
+}
+
+function confirmChangeStudentGroup(i) {
+    const gid = document.getElementById('changeGroupSelect').value;
+    const ng = groups.find(x => x.id === gid);
+    students[i].groupId = gid;
+    students[i].groupName = getGroupNameById(gid);
+    if (ng?.studyYear) students[i].year = ng.studyYear;
+    if (ng?.center) students[i].center = ng.center;
+    save(students[i]);
+    alert(`تم نقل ${students[i].name} إلى مجموعة: ${students[i].groupName || 'بدون مجموعة'} بنجاح`);
+    draw();
+    openAllStudentsHub();
+}
+
+function isSessionValid() {
+    const exp = Number(localStorage.getItem('session_expiry') || 0);
+    return exp > getNowMs();
+}
+
+async function validateCredentials(user, pass) {
+    const u = (user || '').trim();
+    const inputHash = await hashText(pass || '');
+    return u === MOS3AB_AUTH_USERNAME && inputHash === MOS3AB_AUTH_PASS_SHA256_HEX;
+}
+
+async function hashText(text) {
+    const enc = new TextEncoder().encode(text);
+    const digest = await crypto.subtle.digest('SHA-256', enc);
+    return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+    </script>
+</body>
+</html>
